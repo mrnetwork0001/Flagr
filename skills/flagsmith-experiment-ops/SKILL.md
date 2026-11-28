@@ -1,64 +1,99 @@
 ---
 name: flagsmith-experiment-ops
-description: Token-efficient, production-safe Flagsmith CLI v2 Agent Skill for multivariate A/B/n experimentation, local environment document caching, identity/trait evaluation, CI assertions, and human-gated rollout promotion.
+description: Runs a Flagsmith A/B experiment end to end with the Flagsmith CLI v2. Creates the keyed multivariate flag, the metrics and the experiment, starts it, checks the traffic split, reads results in a few lines, and either ends it on control or rolls out a winner once a human approves. Use when asked to set up, check, stop or ship an A/B test, experiment or multivariate flag in Flagsmith.
+license: MIT
+compatibility: Needs the Flagsmith CLI v2 or later (`flagsmith`) on PATH and a POSIX shell. Needs Experimentation enabled and a warehouse on the environment. Run end to end on self-hosted Flagsmith; written for Flagsmith Cloud too, where it has not been run.
+metadata:
+  cli-version: "2.0.0"
+  tested-against: "Flagsmith 2.295.2 (self-hosted, open source)"
 ---
 
-# 🚩 Flagsmith CLI v2 Experimentation & Safe Rollout Agent Skill
+# Run a Flagsmith experiment with the CLI
 
-Use this skill whenever an AI coding agent (Claude Code, Antigravity, Cursor, Codex) needs to inspect, evaluate, test, or update **Flagsmith** feature flags and multivariate experiments via the **Flagsmith CLI v2** (`flagsmith`).
+`scripts/fsx.sh` wraps the Flagsmith CLI so each step is one command that prints a few lines.
+Use it instead of raw `flagsmith api` calls: the raw payloads are 1 to 10 KB each and you need
+about five fields from them. Paths below are relative to this skill's directory.
 
-## 1. Token Efficiency Rules (Minimize Context Bloat)
-1. **Never dump full unparsed REST payloads into the LLM context window.**
-   - Use `flagsmith flag list` (compact tabular view) or `flagsmith flag list --json` piped through compact field selection first.
-2. **Evaluate Specific Features instead of Full Identity Dumps:**
-   - Prefer targeted single-flag evaluation:
-     ```bash
-     flagsmith evaluate <feature_name> --identity <user_id> --trait <key=value>
-     ```
-   - Only use `flagsmith eval --js` when generating a static frontend SDK hydration bundle.
-3. **Cache the Local Evaluation Document:**
-   - Pull `.flagr-state/flagsmith-environment-document.json` once via `flagsmith environment document` to verify segment priorities and multivariate allocation weights without repeated network round-trips.
+## Rules
 
-## 2. Creative Flagsmith CLI v2 Workflows
+1. **Stopping is yours; shipping is not.** You may end an experiment on control without asking
+   when a guardrail is clearly breached (`fsx.sh stop`), then say so immediately. Starting an
+   experiment or rolling out a variant changes what users are served: ask the human first and pass
+   their name with `--approved-by`. Never invent that name and never approve your own proposal.
+2. **Flagsmith's results decide, not yours.** `fsx.sh ship` refuses unless Flagsmith's own
+   results give the variant at least a 95% chance to beat control and the arm sizes match the
+   split (fsx checks the sample ratio itself; Flagsmith reports none for these experiments). Do
+   not work around a refusal with a raw API call.
+3. **Never pass `--yes`** to a `flagsmith` command to skip its confirmation, and never run
+   `flag update`, `flag disable` or `feature delete` on a flag with a running experiment.
+4. **Never print credentials.** Check access with `fsx.sh preflight`; do not `cat` env files or
+   echo `FLAGSMITH_API_KEY*`.
+5. **Spend refreshes carefully.** Flagsmith recomputes results at most once every five minutes
+   per experiment. Refresh after traffic has arrived, not before.
 
-### A. Verify Segment Overrides & Deterministic Hash Buckets Before Code Rollout
-Before shipping a multivariate feature flag or segment rule, verify both default hash-bucketed identities and segment-targeted identities from the terminal:
-```bash
-# 1. Verify standard multivariate bucket allocation
-npx tsx scripts/flagsmith-cli.ts evaluate exp_checkout_architecture \
-  --identity usr_growth_na_804 \
-  --trait plan_tier=growth \
-  --trait geo_region=NA
+## Workflow
 
-# 2. Verify VIP segment override (vip_fast_track_checkout_segment)
-npx tsx scripts/flagsmith-cli.ts evaluate exp_checkout_architecture \
-  --identity usr_vip_fast_919 \
-  --trait vip_fast_track=true
+Run from the directory that holds `flagsmith.json`. If any step fails, stop and show the error.
 
-# 3. Verify Enterprise High-Seat segment override (seat_count >= 25)
-npx tsx scripts/flagsmith-cli.ts evaluate exp_pricing_packaging_engine \
-  --identity usr_enterprise_eu_42 \
-  --trait plan_tier=enterprise \
-  --trait seat_count=40
-```
+1. **Preflight.** Confirms CLI v2, authentication, the bound project and environment, and a
+   usable warehouse. No warehouse means no experiment: send the human to connect one (on
+   Flagsmith Cloud: Environment Settings > Warehouse > Flagsmith > Enable).
+   ```sh
+   sh scripts/fsx.sh preflight
+   ```
+2. **Flag.** A multivariate flag whose own value is the control, plus one keyed variant per
+   challenger. Keys are required (a variant without a key records no exposures) and `control` is
+   reserved. Safe to re-run.
+   ```sh
+   sh scripts/fsx.sh flag checkout_cta "Buy now" bold="Get it today" calm="Add to basket"
+   ```
+3. **Metrics.** One per thing you will measure; the event name is case-sensitive and must match
+   what the application sends. Prints the metric id (`m12`). Safe to re-run.
+   ```sh
+   sh scripts/fsx.sh metric "Purchase rate" purchase occurrence up
+   sh scripts/fsx.sh metric "Checkout error rate" checkout_error occurrence down
+   ```
+4. **Experiment.** Give each variant its share (control gets the rest) and each metric its
+   expected direction: `increase` or `decrease` for goals, `not_increase` or `not_decrease` for
+   guardrails. List the primary metric first. This creates the experiment but does not start it.
+   ```sh
+   sh scripts/fsx.sh experiment checkout_cta "CTA copy" "Direct copy lifts purchases" \
+     bold=33,calm=33 m12:increase,m13:not_increase
+   ```
+5. **Show the plan, get a yes, start.** Starting locks the flag and begins splitting traffic.
+   ```sh
+   sh scripts/fsx.sh start 7 --approved-by "<name the human gave>"
+   sh scripts/fsx.sh verify checkout_cta 30     # split over 30 throwaway identities, nothing recorded
+   ```
+   If `verify` shows one arm straight after a start or a rollout, wait a minute and run it again:
+   on Flagsmith Cloud the SDK API picks changes up asynchronously.
+6. **Instrument the app** if it is not already (see `references/api.md`): identify the user, call
+   the SDK's experiment-flag method where the variation is shown, and track the conversion event
+   with the same identifier.
+7. **Read results.** One line per metric: per-arm sample and mean, then lift, 95% credible
+   interval and chance to beat control for each variant.
+   ```sh
+   sh scripts/fsx.sh results 7 --refresh
+   ```
+8. **Decide.**
 
-### B. CI/CD Pre-Deploy Guardrail Assertion (`--test`)
-Gate deployments in CI by asserting critical safety circuit breakers are enabled (`exit code 0` when enabled, `exit code 1` when disabled):
-```bash
-npx tsx scripts/flagsmith-cli.ts evaluate guardrail_kill_switch_protection \
-  --identity ci_pipeline_probe \
-  --test
-```
+   | What the results say | Do |
+   | --- | --- |
+   | Primary metric says `collecting data` (under 50 identities or 5 conversions per arm) | Wait. Do not refresh again for five minutes. |
+   | Only a guardrail says `collecting data` and its mean is near zero in every arm | Not a breach: a rare event may never reach 5 conversions. Say so when you propose the rollout. |
+   | `sample_ratio=MISMATCH` | Stop reading the numbers. Report it; the assignment or the tracking is broken. |
+   | A guardrail metric's variant is clearly worse and its `win` is under 5% | `fsx.sh stop <id>`, then report. |
+   | Primary metric `win` is 95% or more, guardrails fine | Tell the human, propose the rollout, wait for a yes, then `fsx.sh ship <id> <variant> --approved-by "<name>"`. |
+   | Anything else | Keep running. Report the numbers, not a verdict. |
 
-### C. Hydrate Frontend SDK State at Build Time (`--js`)
-Eliminate client-side flag flicker (FOUC) by pre-evaluating flags into a static JSON hydration payload:
-```bash
-npx tsx scripts/flagsmith-cli.ts eval --identity ssr_bootstrap_user --trait plan_tier=growth --js
-```
+After a rollout or a stop the experiment is `completed`, the flag is unlocked, and fsx asks
+Flagsmith for the final results (read them with `fsx.sh results <id>` a minute later).
+Suggest removing the unused variants once the change is permanent.
 
-## 3. Production Safety & Governance Guardrails (Mandatory)
-1. **Emergency Kill-Switches Are Allowed Autonomously:**
-   - If a variant breaches an operational SLA guardrail (e.g., error rate > 4.5% or latency > 850ms), an agent may immediately isolate the regressing variant to `0%` weight or run `flagsmith flag disable <feature_name>`.
-2. **Never Self-Approve 100% Production Winner Promotions:**
-   - When an experiment reaches $\ge 95\%$ Bayesian Chance to Beat Control with clean Sample Ratio Mismatch (SRM $p > 0.005$), draft a Change Request (`CR-XXXX`) containing the exact `flagsmith api ... --method PATCH` command.
-   - **Strict Rule:** AI agents (`@flagr-autopilot`, `@flagr-sentinel`, `@flagr-agent-*`) are deterministically blocked (`REJECTED_AGENT_SELF_APPROVAL`) from approving their own production rollout promotions. Always request sign-off from a human operator (`@operator-maya`).
+## If you need more
+
+- `sh scripts/fsx.sh list [flag]` finds experiment ids; `sh scripts/fsx.sh status <id>` shows
+  state, split and the metric ids with their names.
+- `references/api.md` has the raw CLI call behind every step, SDK snippets and troubleshooting.
+  Read it only when a step fails or the task is outside this workflow.
+- For any other read, filter at the source: `flagsmith <command> --jq '<filter>'`.
