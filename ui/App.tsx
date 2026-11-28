@@ -1,48 +1,49 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowUpRight, FlaskConical, Menu, RefreshCw, Store, TerminalSquare } from 'lucide-react';
+import { BottomNav, NavItem, PHONE_QUERY, Sidebar, useMedia } from './shell';
 import {
-  FlagsmithEnvironmentDocument,
-  FlagsmithExperimentDefinition,
-  ExperimentBayesianReport,
-  FlagsmithChangeRequest,
-  FlagsmithAuditEntry,
-  FlagsmithExposureEvent,
-  FlagsmithTrackedEvent,
-  FlagsmithEvaluatedFlag,
   CLIExecutionResult,
+  ExperimentBayesianReport,
+  FlagsmithAuditEntry,
+  FlagsmithChangeRequest,
+  FlagsmithConnectionStatus,
+  FlagsmithEnvironmentDocument,
+  FlagsmithEvaluatedFlag,
+  FlagsmithExperimentDefinition,
+  FlagsmithExposureEvent,
+  FlagsmithMetricDefinition,
+  FlagsmithTrackedEvent,
+  OfficialExperimentResults,
+  OfficialVariantResult,
+  VariantMetricStats,
 } from '../src/flagsmith/types';
+import { ApprovalSlip } from './components/ApprovalSlip';
 import { PosteriorChart } from './components/PosteriorChart';
-import { StorefrontArena } from './components/StorefrontArena';
+import { Storefront } from './components/Storefront';
+import { ExperimentStatus, SERIES_TEXT, TrackDiagram } from './diagrams';
 import {
-  Flag,
-  Activity,
-  ShieldAlert,
-  CheckCircle2,
+  Button,
+  Hollow,
+  Lamp,
+  Line,
+  ReadGauge,
+  Signal,
+  Solid,
+  Tag,
   Terminal,
-  Store,
-  BarChart3,
-  Play,
-  RotateCcw,
-  Lock,
-  UserCheck,
-  Bot,
-  AlertOctagon,
-  Sliders,
-  Code2,
-  Sparkles,
-  Layers,
-} from 'lucide-react';
+  ThemeToggle,
+  Wordmark,
+  clock,
+} from './kit';
+
+// MORE exists only in the phone layout; a wide window falls back to Experiments.
+type Tab = 'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL' | 'MORE';
 
 interface FlagrSnapshot {
-  upstream_status?: {
-    mode: string;
-    api_url: string;
-    environment_key_masked: string;
-    connected: boolean;
-    last_sync_at: string | null;
-    upstream_latency_ms: number | null;
-    synced_flags_count: number;
-    last_error: string | null;
-  };
+  flagsmith: FlagsmithConnectionStatus;
+  agents?: { mode: 'model' | 'rules'; provider: string | null; model: string | null };
+  concierge?: { available: boolean; provider: string | null; model: string | null };
+  official_results: Record<string, OfficialExperimentResults | null>;
   environment_document: FlagsmithEnvironmentDocument;
   experiments: FlagsmithExperimentDefinition[];
   bayesian_reports: ExperimentBayesianReport[];
@@ -50,256 +51,323 @@ interface FlagrSnapshot {
   audit_log: FlagsmithAuditEntry[];
   recent_exposures: FlagsmithExposureEvent[];
   recent_tracked_events: FlagsmithTrackedEvent[];
-  totals: {
-    exposures: number;
-    tracked_events: number;
-    change_requests: number;
-  };
+  totals: { exposures: number; tracked_events: number; change_requests: number };
   timestamp: string;
 }
 
 interface AppProps {
-  initialTab?: 'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL';
+  initialTab?: Tab;
   onHome?: () => void;
 }
 
-const CLI_PRESETS = [
+interface Notice {
+  signal: Signal;
+  text: string;
+}
+
+const OPERATOR_TOKEN_KEY = 'flagr.operatorToken';
+
+const STATUS: Record<ExperimentStatus, { text: string; signal: Signal }> = {
+  RUNNING: { text: 'Running', signal: 'go' },
+  PROMOTED_WINNER: { text: 'Winner at 100%', signal: 'go' },
+  GUARDRAIL_HALTED: { text: 'Ended on control', signal: 'stop' },
+  PAUSED: { text: 'Paused', signal: 'hold' },
+  NOT_STARTED: { text: 'Not started', signal: 'off' },
+};
+
+const buildCliPresets = (environmentKey: string) => [
+  { label: 'Flags in this environment', cmd: 'flagsmith flag list' },
   {
-    label: 'flagsmith flag list',
-    cmd: 'flagsmith flag list',
+    label: 'What one identity is served',
+    cmd: 'flagsmith evaluate exp_checkout_architecture --identity usr_growth_na_804 --trait plan_tier=growth',
   },
+  { label: 'A flag and its variants', cmd: 'flagsmith feature get exp_checkout_architecture' },
   {
-    label: 'Evaluate VIP Segment Override',
-    cmd: 'flagsmith evaluate exp_checkout_architecture --identity usr_vip_fast_919 --trait vip_fast_track=true --trait plan_tier=growth',
+    label: 'Experiments, three fields each',
+    cmd: `flagsmith api api/v1/environments/${environmentKey}/experiments/ --jq '.results[] | {id, feature: .feature.name, status}'`,
   },
-  {
-    label: 'Evaluate Enterprise Seat Segment',
-    cmd: 'flagsmith evaluate exp_pricing_packaging_engine --identity usr_enterprise_eu_42 --trait plan_tier=enterprise --trait seat_count=40',
-  },
-  {
-    label: 'Hydrate Frontend SDK (--js)',
-    cmd: 'flagsmith eval --identity usr_growth_na_804 --trait plan_tier=growth --js',
-  },
-  {
-    label: 'CI Assertion (--test)',
-    cmd: 'flagsmith evaluate guardrail_kill_switch_protection --identity ci_runner_01 --test',
-  },
-  {
-    label: 'Environment Document JSON',
-    cmd: 'flagsmith environment document',
-  },
+  { label: 'State for a frontend SDK', cmd: 'flagsmith eval --identity usr_growth_na_804 --js' },
+  { label: 'Gate a script on a flag', cmd: 'flagsmith evaluate flagr_sentinel_armed --test' },
+  { label: 'A write (refused here)', cmd: 'flagsmith flag disable exp_checkout_architecture' },
 ];
+
+const AUDIT_SIGNAL = (action: string): Signal =>
+  action.startsWith('REJECTED') || action.includes('FAILED')
+    ? 'stop'
+    : action === 'EXPERIMENT_ENDED_ON_CONTROL'
+    ? 'stop'
+    : action === 'WINNER_ROLLED_OUT'
+    ? 'go'
+    : action === 'CHANGE_REQUEST_DRAFTED' || action.includes('DISARMED')
+    ? 'hold'
+    : 'off';
+
+const humanise = (action: string) => action.toLowerCase().replace(/_/g, ' ');
+
+/** How a metric's value reads for one arm, from either source. */
+function formatValue(metric: FlagsmithMetricDefinition, value: number): string {
+  if (metric.unit === '%') return `${value.toFixed(2)}%`;
+  if (metric.unit === '$') return `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${metric.unit}`;
+}
+
+/** Flagsmith reports n and sum per arm; turn that into the same quantity the live read shows. */
+function officialValue(metric: FlagsmithMetricDefinition, row: OfficialVariantResult): number {
+  if (metric.aggregation === 'OCCURRENCE') return row.mean * 100;
+  if (metric.aggregation === 'SUM') return row.sum;
+  return row.mean;
+}
+
+const Pair: React.FC<{ official: React.ReactNode; live: React.ReactNode }> = ({ official, live }) => (
+  <div className="space-y-0.5">
+    <div className="flex items-center justify-end gap-1.5 text-ink">
+      <span className="num">{official}</span>
+      <Solid className="!h-1.5 !w-1.5 text-ink" />
+    </div>
+    <div className="flex items-center justify-end gap-1.5 text-ink-3">
+      <span className="num">{live}</span>
+      <Hollow className="!h-1.5 !w-1.5 !border text-ink-3" />
+    </div>
+  </div>
+);
 
 export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => {
   const [snapshot, setSnapshot] = useState<FlagrSnapshot | null>(null);
-  const [activeTab, setActiveTab] = useState<'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL'>(initialTab);
-  const [selectedExpFeature, setSelectedExpFeature] = useState<string>('exp_checkout_architecture');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [rawTab, setActiveTab] = useState<Tab>(initialTab);
+  const phone = useMedia(PHONE_QUERY);
+  const activeTab: Tab = !phone && rawTab === 'MORE' ? 'WAR_ROOM' : rawTab;
+  const [selectedFeature, setSelectedFeature] = useState<string>('exp_checkout_architecture');
   const [selectedMetricId, setSelectedMetricId] = useState<string>('m_checkout_completed');
-  const [wsConnected, setWsConnected] = useState<boolean>(false);
-  const [loadingAction, setLoadingAction] = useState<string | null>(null);
-  const [bannerAlert, setBannerAlert] = useState<{
-    type: 'SUCCESS' | 'ERROR' | 'WARNING';
-    text: string;
-  } | null>(null);
-  const [cliInput, setCliInput] = useState<string>('flagsmith flag list');
+  const [wsConnected, setWsConnected] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [cliInput, setCliInput] = useState('flagsmith flag list');
   const [cliHistory, setCliHistory] = useState<CLIExecutionResult[]>([]);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchState = useCallback(async () => {
     try {
       const res = await fetch('/api/state');
-      if (res.ok) {
-        const data = (await res.json()) as FlagrSnapshot;
-        setSnapshot(data);
-      }
-    } catch {
-      // ignore initial fetch race
+      if (!res.ok) throw new Error(`The Flagr server answered ${res.status}.`);
+      setSnapshot((await res.json()) as FlagrSnapshot);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'The Flagr server is not reachable.');
     }
   }, []);
 
   useEffect(() => {
     fetchState();
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.host}/ws`;
     let ws: WebSocket | null = null;
     try {
-      ws = new WebSocket(wsUrl);
+      ws = new WebSocket(`${proto}//${window.location.host}/ws`);
       ws.onopen = () => setWsConnected(true);
       ws.onclose = () => setWsConnected(false);
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data);
-          if (msg && msg.data) {
-            setSnapshot(msg.data as FlagrSnapshot);
-          }
+          if (msg?.data) setSnapshot(msg.data as FlagrSnapshot);
         } catch {
-          // ignore parse error
+          // A malformed frame is ignored; the next one replaces the whole snapshot.
         }
       };
     } catch {
       setWsConnected(false);
     }
-    return () => {
-      if (ws) ws.close();
-    };
+    return () => ws?.close();
   }, [fetchState]);
 
-  // Keep selectedMetricId synced when switching experiment
+  // Opened straight on the CLI tab (a deep link): show something useful at once.
   useEffect(() => {
-    if (!snapshot) return;
-    const exp = snapshot.experiments.find((e) => e.feature_name === selectedExpFeature);
+    if (initialTab === 'CLI_TERMINAL') runCli('flagsmith flag list');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep the selected metric valid when the experiment changes.
+  useEffect(() => {
+    const exp = snapshot?.experiments.find((e) => e.feature_name === selectedFeature);
     if (exp && !exp.metrics.some((m) => m.id === selectedMetricId)) {
       setSelectedMetricId(exp.metrics[0]?.id || '');
     }
-  }, [selectedExpFeature, snapshot, selectedMetricId]);
+  }, [selectedFeature, snapshot, selectedMetricId]);
 
-  const handleSimulateCohort = async (count = 180) => {
-    setLoadingAction('cohort');
+  const post = async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body ?? {}),
+    });
+    const json = await res.json();
+    if (json.state) setSnapshot(json.state);
+    return { res, json };
+  };
+
+  const sendVisitors = async (count = 180) => {
+    setBusy('cohort');
     try {
-      const res = await fetch('/api/simulate/cohort', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count }),
-      });
-      const json = await res.json();
-      if (json.state) setSnapshot(json.state);
-      const newCrs = json.newly_created_crs?.length || 0;
-      setBannerAlert({
-        type: 'SUCCESS',
-        text: `Processed +${count} Flagsmith visitor sessions (${json.simulation?.exposuresRecorded || 0} exposures, ${json.simulation?.eventsTracked || 0} trackEvent calls). ${
-          newCrs > 0
-            ? `@flagr-autopilot drafted ${newCrs} Change Request(s) awaiting human sign-off!`
-            : 'Bayesian posteriors updated in real time.'
+      const { res, json } = await post('/api/simulate/cohort', { count });
+      if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The fault test failed.' });
+      const drafts = json.newly_created_crs?.length || 0;
+      const stops = json.auto_executed_kill_switches?.length || 0;
+      setNotice({
+        signal: stops ? 'stop' : drafts ? 'hold' : 'go',
+        text: `Sent ${count} simulated visitors through Flagsmith: ${json.simulation?.exposuresRecorded ?? 0} exposures, ${
+          json.simulation?.eventsTracked ?? 0
+        } conversion events. ${
+          stops
+            ? 'The sentinel ended an experiment on control after a guardrail breach.'
+            : drafts
+            ? `The autopilot drafted ${drafts} rollout${drafts > 1 ? 's' : ''}. Each needs Flagsmith and a human to agree.`
+            : 'The live read has moved. Flagsmith recomputes its own figures when asked.'
         }`,
       });
     } finally {
-      setLoadingAction(null);
+      setBusy(null);
     }
   };
 
-  const handleInjectGuardrailBreach = async () => {
-    setLoadingAction('chaos');
+  const injectRegression = async () => {
+    setBusy('chaos');
     try {
-      const res = await fetch('/api/simulate/chaos-guardrail', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessions: 45 }),
-      });
-      const json = await res.json();
-      if (json.state) setSnapshot(json.state);
-      setSelectedExpFeature('exp_ai_concierge_strategy');
+      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: 60 });
+      setSelectedFeature('exp_ai_concierge_strategy');
       setSelectedMetricId('m_response_latency_mean');
-      setBannerAlert({
-        type: 'WARNING',
-        text: `Guardrail SLA Breach Injected on exp_ai_concierge_strategy ("variant_b_aggressive_upsell" mean latency > 850ms). @flagr-sentinel automatically executed a Flagsmith 0% Kill-Switch to isolate production traffic!`,
-      });
+      if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The simulation failed.' });
+      const stop = json.auto_executed_kill_switches?.[0];
+      setNotice(
+        stop
+          ? { signal: 'stop', text: `The fault flag slowed the upsell agent for ${json.chaos?.conciergeCalls ?? 60} real model calls. ${stop.justification}` }
+          : {
+              signal: 'hold',
+              text: `The fault flag slowed the upsell agent for ${json.chaos?.conciergeCalls ?? 60} real model calls, and the flag is off again. The sentinel has not ended the experiment: the measured figures are below its limit, the experiment is not running, or flagr_sentinel_armed is off in Flagsmith.`,
+            }
+      );
     } finally {
-      setLoadingAction(null);
+      setBusy(null);
     }
   };
 
-  const handleApproveCR = async (
+  const approve = async (
     crId: string,
-    reviewerHandle: string,
-    reviewerType: 'AI_AGENT' | 'HUMAN_OPERATOR'
+    handle: string,
+    type: 'AI_AGENT' | 'HUMAN_OPERATOR',
+    withToken = false
   ) => {
-    setLoadingAction(crId + reviewerHandle);
-    try {
-      const res = await fetch('/api/governance/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          change_request_id: crId,
-          reviewer_handle: reviewerHandle,
-          reviewer_type: reviewerType,
-        }),
-      });
-      const json = await res.json();
-      if (json.state) setSnapshot(json.state);
-      if (!res.ok || json.code === 'REJECTED_AGENT_SELF_APPROVAL') {
-        setBannerAlert({
-          type: 'ERROR',
-          text: json.message || 'Blocked by Deterministic Human Governance Gate.',
-        });
-      } else {
-        setBannerAlert({
-          type: 'SUCCESS',
-          text: json.message,
-        });
+    const headers: Record<string, string> = {};
+    if (withToken) {
+      let token = sessionStorage.getItem(OPERATOR_TOKEN_KEY) || '';
+      if (!token) {
+        token = window.prompt('Operator token (printed on the Flagr server console at startup):') || '';
+        if (!token) return;
+        sessionStorage.setItem(OPERATOR_TOKEN_KEY, token);
       }
-    } finally {
-      setLoadingAction(null);
+      headers['X-Operator-Token'] = token;
     }
-  };
-
-  const handleReset = async () => {
-    setLoadingAction('reset');
+    setBusy(`approve:${crId}`);
     try {
-      const res = await fetch('/api/reset', { method: 'POST' });
-      const json = await res.json();
-      if (json.state) setSnapshot(json.state);
-      setBannerAlert({
-        type: 'SUCCESS',
-        text: 'Environment reset to baseline with 105 initial Flagsmith cohort sessions.',
+      const { res, json } = await post(
+        '/api/governance/approve',
+        { change_request_id: crId, reviewer_handle: handle, reviewer_type: type },
+        headers
+      );
+      if (res.ok) return setNotice({ signal: 'go', text: json.message });
+      // A wrong token is asked for again next time, not remembered.
+      if (json.code === 'REJECTED_OPERATOR_TOKEN') sessionStorage.removeItem(OPERATOR_TOKEN_KEY);
+      setNotice({
+        signal: json.code === 'REJECTED_AWAITING_FLAGSMITH_CONFIRMATION' ? 'hold' : 'stop',
+        text: `${json.code || 'Refused'}. ${json.message || json.error || ''}`,
       });
     } finally {
-      setLoadingAction(null);
+      setBusy(null);
     }
   };
 
-  const handleRunCLI = async (cmdToRun?: string) => {
-    const command = cmdToRun || cliInput;
-    setCliInput(command);
-    setLoadingAction('cli');
+  const newRound = async () => {
+    if (
+      !window.confirm(
+        'Start a new round? Every running Flagsmith experiment is ended on control (it stays in Flagsmith as history) and a fresh one is started.'
+      )
+    ) {
+      return;
+    }
+    setBusy('reset');
+    try {
+      const { res, json } = await post('/api/reset');
+      setNotice(
+        res.ok
+          ? { signal: 'go', text: 'New round. Fresh experiments are running in Flagsmith, with no data yet.' }
+          : { signal: 'stop', text: json.error || 'Could not start a new round.' }
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const refreshFlagsmith = async (featureName: string) => {
+    setBusy('refresh');
+    try {
+      const { res, json } = await post('/api/flagsmith/refresh-results', { feature_name: featureName });
+      const outcome = json.refreshed?.[featureName];
+      if (!res.ok) setNotice({ signal: 'stop', text: json.error || 'Flagsmith did not answer.' });
+      else if (outcome?.throttled_for_seconds)
+        setNotice({
+          signal: 'hold',
+          text: `Flagsmith recomputes at most once every five minutes. Next refresh for ${featureName} in ${outcome.throttled_for_seconds} s.`,
+        });
+      else setNotice({ signal: 'go', text: `Flagsmith recomputed its results for ${featureName}.` });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runCli = async (command?: string) => {
+    const cmd = command ?? cliInput;
+    setCliInput(cmd);
+    setBusy('cli');
     try {
       const res = await fetch('/api/cli/exec', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command }),
+        body: JSON.stringify({ command: cmd }),
       });
       const json = await res.json();
-      if (json.result) {
-        setCliHistory((prev) => [json.result, ...prev.slice(0, 14)]);
-      }
-      if (json.state) setSnapshot(json.state);
+      if (json.result) setCliHistory((prev) => [json.result, ...prev.slice(0, 11)]);
     } finally {
-      setLoadingAction(null);
+      setBusy(null);
     }
   };
 
-  const handleTrackStorefrontEvent = async (
+  const trackFromStorefront = async (
     eventName: string,
     identityId: string,
     traits: Record<string, string | number | boolean>,
     value: number,
     featureName: string
   ) => {
-    const res = await fetch('/api/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event_name: eventName,
-        identity_id: identityId,
-        traits,
-        value,
-        feature_name: featureName,
-      }),
+    await post('/api/track', {
+      event_name: eventName,
+      identity_id: identityId,
+      traits,
+      value,
+      feature_name: featureName,
     });
-    const json = await res.json();
-    if (json.state) setSnapshot(json.state);
   };
 
-  const handleEvaluateStorefrontIdentity = async (
+  const evaluateForStorefront = async (
     identityId: string,
     traits: Record<string, string | number | boolean>
   ): Promise<FlagsmithEvaluatedFlag[]> => {
     const res = await fetch('/api/evaluate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        identity_id: identityId,
-        traits,
-        record_exposure: true,
-      }),
+      body: JSON.stringify({ identity_id: identityId, traits, record_exposure: true }),
     });
     const json = await res.json();
     fetchState();
@@ -308,777 +376,741 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
 
   if (!snapshot) {
     return (
-      <div className="min-h-screen bg-[#07090E] text-slate-200 flex items-center justify-center">
-        <div className="flex items-center gap-3 text-sm font-mono text-indigo-400">
-          <Activity className="w-5 h-5 animate-spin" />
-          Booting Flagr Flagsmith Experimentation Engine...
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
+        <div className="max-w-md text-center">
+          <Wordmark className="justify-center" />
+          {loadError ? (
+            <>
+              <p className="mt-6 flex items-center justify-center gap-2 text-sm">
+                <Lamp signal="stop" /> {loadError}
+              </p>
+              <p className="mt-2 text-sm text-ink-2">
+                Flagr needs its server and a Flagsmith instance. Run <code>npm run flagsmith:up</code>,{' '}
+                <code>npm run flagsmith:bootstrap</code> and <code>npm run dev</code>.
+              </p>
+            </>
+          ) : (
+            <p className="mt-6 flex items-center justify-center gap-2 text-sm text-ink-2">
+              <Lamp signal="accent" pulse /> Connecting to Flagsmith&hellip;
+            </p>
+          )}
         </div>
       </div>
     );
   }
 
-  const currentExp =
-    snapshot.experiments.find((e) => e.feature_name === selectedExpFeature) ||
-    snapshot.experiments[0];
-  const currentReport =
-    snapshot.bayesian_reports.find((r) => r.feature_name === currentExp.feature_name) ||
-    snapshot.bayesian_reports[0];
-  const currentMetric =
-    currentExp.metrics.find((m) => m.id === selectedMetricId) || currentExp.metrics[0];
-  const currentVariantStats = currentReport.metric_reports[currentMetric.id] || [];
+  const fs = snapshot.flagsmith;
+  const exp = snapshot.experiments.find((e) => e.feature_name === selectedFeature) || snapshot.experiments[0];
+  const report =
+    snapshot.bayesian_reports.find((r) => r.feature_name === exp.feature_name) || snapshot.bayesian_reports[0];
+  const metric = exp.metrics.find((m) => m.id === selectedMetricId) || exp.metrics[0];
+  const liveRows: VariantMetricStats[] = report.metric_reports[metric.id] || [];
+  const official = snapshot.official_results?.[exp.feature_name] || null;
+  const officialRows = official?.metrics[metric.id] || [];
+  const featureState = snapshot.environment_document.feature_states.find((f) => f.feature.name === exp.feature_name);
+  const refreshWait = official?.next_refresh_allowed_at
+    ? Math.max(0, Math.ceil((Date.parse(official.next_refresh_allowed_at) - now) / 1000))
+    : 0;
+  const pendingCount = snapshot.change_requests.filter((c) => c.status === 'PENDING_HUMAN_APPROVAL').length;
+  const cliPresets = buildCliPresets(fs.environment_key);
+
+  const stoppedCount = snapshot.change_requests.filter((c) => c.status === 'AUTO_EXECUTED_GUARDRAIL').length;
+  const navItems: NavItem[] = [
+    { id: 'WAR_ROOM', label: 'Experiments', short: 'Tests', icon: FlaskConical, waiting: pendingCount || undefined, alarm: stoppedCount || undefined },
+    { id: 'STOREFRONT', label: 'Storefront', short: 'Shop', icon: Store },
+    { id: 'CLI_TERMINAL', label: 'Flagsmith CLI', short: 'CLI', icon: TerminalSquare },
+  ];
+  const goTo = (id: string) => {
+    setActiveTab(id as Tab);
+    window.scrollTo({ top: 0 });
+    if (id === 'CLI_TERMINAL' && cliHistory.length === 0) runCli('flagsmith flag list');
+  };
+  const flagsmithLine = fs.connected
+    ? `Flagsmith ${fs.flagsmith_version ?? ''} \u00b7 ${fs.project.name} / ${fs.environment_name}`
+    : 'Flagsmith unreachable';
 
   return (
-    <div className="min-h-screen bg-[#07090E] text-slate-100 flex flex-col">
-      {/* Top Command Header */}
-      <header className="border-b border-slate-800/90 bg-[#0A0E17]/95 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {onHome && (
-              <button
-                onClick={onHome}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-mono transition"
-              >
-                &larr; Landing
-              </button>
+    <div className="flex min-h-screen bg-paper">
+      {!phone && (
+        <Sidebar
+          items={navItems}
+          groups={[
+            { label: '', ids: ['WAR_ROOM'] },
+            { label: 'Application', ids: ['STOREFRONT'] },
+            { label: 'Tools', ids: ['CLI_TERMINAL'] },
+          ]}
+          active={activeTab}
+          onSelect={goTo}
+          onHome={onHome}
+          footer={(collapsed) =>
+            collapsed ? (
+              <div className="flex flex-col items-center gap-2 py-3">
+                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" title={flagsmithLine} className="flex h-9 w-9 items-center justify-center">
+                  <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} />
+                </a>
+                <ThemeToggle />
+              </div>
+            ) : (
+              <div className="space-y-2.5 px-4 py-3.5">
+                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" title="Open the Flagsmith dashboard" className="flex items-start gap-2.5 text-xs text-ink-2 hover:text-ink">
+                  <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} className="mt-1" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-ink">
+                      {fs.connected ? `Flagsmith ${fs.flagsmith_version ?? ''}` : 'Flagsmith unreachable'}
+                    </span>
+                    <span className="block truncate">{fs.project.name} / {fs.environment_name}</span>
+                  </span>
+                  <ArrowUpRight className="ml-auto mt-0.5 h-3 w-3 shrink-0" />
+                </a>
+                <p className="text-2xs leading-relaxed text-ink-3" title="Who decides for the sentinel and the autopilot">
+                  {snapshot.agents?.mode === 'model'
+                    ? `Agents reason with ${snapshot.agents.model} on ${snapshot.agents.provider}, inside fixed limits.`
+                    : 'No model configured: the agents act on fixed rules.'}
+                </p>
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-xs text-ink-2">
+                    <Lamp signal={fs.sentinel_armed ? 'go' : 'off'} /> Sentinel {fs.sentinel_armed ? 'armed' : 'disarmed'}
+                  </span>
+                  <ThemeToggle />
+                </div>
+              </div>
+            )
+          }
+        />
+      )}
+
+      <div className={`flex min-w-0 flex-1 flex-col ${phone ? 'pb-24' : ''}`}>
+      {phone && (
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule bg-paper/95 px-4 backdrop-blur">
+          <button type="button" onClick={onHome} aria-label="Flagr overview">
+            <Wordmark />
+          </button>
+          <span className="flex items-center gap-2 font-mono text-2xs text-ink-2">
+            <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} />
+            {fs.connected ? `Flagsmith ${fs.flagsmith_version ?? ''}` : 'unreachable'}
+          </span>
+        </header>
+      )}
+
+      {/* Action bar */}
+      <div className="border-b border-rule bg-surface">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-8">
+          <dl className="flex flex-wrap items-center gap-x-8 gap-y-2">
+            {[
+              ['Exposures sent', snapshot.totals.exposures.toLocaleString()],
+              ['Events sent', snapshot.totals.tracked_events.toLocaleString()],
+              ['Events in Flagsmith', fs.warehouse?.total_events_received?.toLocaleString() ?? '—'],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-baseline gap-2">
+                <dt className="label">{k}</dt>
+                <dd className="num text-sm">{v}</dd>
+              </div>
+            ))}
+            {(fs.events_rejected > 0 || !fs.warehouse) && (
+              <div className="flex items-baseline gap-2 text-stop" title={fs.events_fault || undefined}>
+                <dt className="label text-stop">{fs.warehouse ? 'Refused by Flagsmith' : 'Warehouse'}</dt>
+                <dd className="num text-sm">{fs.warehouse ? fs.events_rejected.toLocaleString() : 'none connected'}</dd>
+              </div>
             )}
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-600/20">
-              <Flag className="w-5 h-5 text-white" />
+            <div className="flex items-center gap-2">
+              <dt className="label">Sentinel</dt>
+              <dd className="flex items-center gap-1.5 text-sm">
+                <Lamp signal={fs.sentinel_armed ? 'go' : 'off'} /> {fs.sentinel_armed ? 'Armed' : 'Disarmed'}
+              </dd>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold tracking-tight text-white">
-                  FLAGR
-                </h1>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                  Toggle Wars: Flagsmith Experimentation
-                </span>
-                <span
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono ${
-                    wsConnected
-                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300'
-                  }`}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {wsConnected ? 'EDGE + WAREHOUSE LIVE' : 'LOCAL SYNC'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Autonomous Head-to-Head Multivariate Product &amp; AI Experimentation Arena &bull; Bayesian Traffic Autopilot &bull; CLI v2 Skill
-              </p>
-            </div>
+            {!wsConnected && <Tag tone="hold">live updates paused</Tag>}
+          </dl>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto [&>button]:min-h-[44px] [&>button]:flex-1 sm:[&>button]:min-h-0 sm:[&>button]:flex-none">
+            <Button variant="primary" disabled={busy !== null} onClick={() => sendVisitors(180)}>
+              {busy === 'cohort' ? 'Sending…' : 'Send 180 visitors'}
+            </Button>
+            <Button
+              variant="hold"
+              disabled={busy !== null || !snapshot.concierge?.available}
+              onClick={injectRegression}
+              title="Turns flagr_concierge_fault on in Flagsmith, sends 60 visitors to the AI concierge (real model calls, about half a minute), then turns it off"
+            >
+              {busy === 'chaos' ? 'Fault flag on, calling the model…' : 'Inject a fault'}
+            </Button>
+            <Button variant="ghost" disabled={busy !== null} onClick={newRound} title="End running experiments on control and start fresh ones in Flagsmith">
+              {busy === 'reset' ? 'Starting…' : 'New round'}
+            </Button>
           </div>
+        </div>
+      </div>
 
-          {/* Live Counters & Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="hidden sm:flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-1.5 text-xs font-mono">
-              <div>
-                <span className="text-slate-500">Exposures:</span>{' '}
-                <span className="text-white font-bold">{snapshot.totals.exposures}</span>
-              </div>
-              <span className="text-slate-700">|</span>
-              <div>
-                <span className="text-slate-500">trackEvent():</span>{' '}
-                <span className="text-emerald-400 font-bold">{snapshot.totals.tracked_events}</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleSimulateCohort(180)}
-              disabled={loadingAction !== null}
-              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5" />
-              +180 Cohort Visitors
-            </button>
-
-            <button
-              onClick={handleInjectGuardrailBreach}
-              disabled={loadingAction !== null}
-              className="px-3.5 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              Inject Variant B SLA Breach (Kill-Switch)
-            </button>
-
-            <button
-              onClick={handleReset}
-              disabled={loadingAction !== null}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition"
-              title="Reset to Baseline"
-            >
-              <RotateCcw className="w-4 h-4" />
+      {/* Notice */}
+      {notice && (
+        <div
+          role="status"
+          className={`border-b ${
+            notice.signal === 'stop'
+              ? 'border-stop/30 bg-stop/[0.06]'
+              : notice.signal === 'hold'
+              ? 'border-hold/30 bg-hold/[0.07]'
+              : 'border-go/30 bg-go/[0.06]'
+          }`}
+        >
+          <div className="mx-auto flex w-full max-w-[90rem] items-start gap-3 px-4 py-2.5 text-sm sm:px-8">
+            <Lamp signal={notice.signal} className="mt-1.5" />
+            <p className="flex-1">{notice.text}</p>
+            <button type="button" onClick={() => setNotice(null)} className="text-xs text-ink-3 underline hover:text-ink">
+              Dismiss
             </button>
           </div>
         </div>
+      )}
 
-        {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-2 border-t border-slate-800/60 pt-2 pb-2">
-          <button
-            onClick={() => setActiveTab('WAR_ROOM')}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition ${
-              activeTab === 'WAR_ROOM'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            1. Bayesian Experimentation War Room &amp; Governance Gate
-          </button>
-
-          <button
-            onClick={() => setActiveTab('STOREFRONT')}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition ${
-              activeTab === 'STOREFRONT'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <Store className="w-4 h-4" />
-            2. Live Storefront &amp; Variant Playground (&ldquo;Test Something Real&rdquo;)
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('CLI_TERMINAL');
-              if (cliHistory.length === 0) {
-                handleRunCLI('flagsmith flag list');
-              }
-            }}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition ${
-              activeTab === 'CLI_TERMINAL'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <Terminal className="w-4 h-4" />
-            3. Flagsmith CLI v2 Skill &amp; Environment Document Inspector
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Container */}
-      <main className="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-6">
-        {bannerAlert && (
-          <div
-            className={`flex items-center justify-between px-4 py-3 rounded-xl border text-xs font-medium ${
-              bannerAlert.type === 'ERROR'
-                ? 'bg-rose-950/70 border-rose-500/50 text-rose-200'
-                : bannerAlert.type === 'WARNING'
-                ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
-                : 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              {bannerAlert.type === 'ERROR' ? (
-                <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />
-              ) : bannerAlert.type === 'WARNING' ? (
-                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              )}
-              <span>{bannerAlert.text}</span>
-            </div>
-            <button
-              onClick={() => setBannerAlert(null)}
-              className="text-xs underline opacity-80 hover:opacity-100 ml-4"
-            >
-              Close
-            </button>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 1: BAYESIAN EXPERIMENTATION WAR ROOM */}
-        {/* ================================================================= */}
+      <main className="mx-auto w-full max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8">
+        {/* ============================== Experiments ============================== */}
         {activeTab === 'WAR_ROOM' && (
-          <div className="space-y-6">
-            {/* 3 Experiment Selector Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {snapshot.bayesian_reports.map((rep) => {
-                const isSelected = rep.feature_name === selectedExpFeature;
-                const primaryStats = rep.metric_reports[rep.primary_metric_id] || [];
-                const topArm = [...primaryStats].sort(
-                  (a, b) => b.chance_to_beat_control_pct - a.chance_to_beat_control_pct
-                )[0];
+          <div className="grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0">
+              {/* Experiment selector */}
+              <div className="grid border border-rule sm:grid-cols-3" role="tablist" aria-label="Experiments">
+                {snapshot.bayesian_reports.map((rep, i) => {
+                  const e = snapshot.experiments.find((x) => x.feature_name === rep.feature_name);
+                  const selected = rep.feature_name === exp.feature_name;
+                  const status = STATUS[rep.status];
+                  const top = [...(rep.metric_reports[rep.primary_metric_id] || [])]
+                    .filter((s) => s.variant_key !== e?.control_variant_key)
+                    .sort((a, b) => b.chance_to_beat_control_pct - a.chance_to_beat_control_pct)[0];
+                  return (
+                    <button
+                      key={rep.feature_name}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setSelectedFeature(rep.feature_name)}
+                      className={`relative px-4 py-3 text-left transition-colors ${i > 0 ? 'border-t border-rule sm:border-l sm:border-t-0' : ''} ${
+                        selected ? 'bg-surface' : 'hover:bg-surface/60'
+                      }`}
+                    >
+                      {selected && <span className="absolute inset-x-0 top-0 h-0.5 bg-ink" />}
+                      <div className="flex items-center gap-2">
+                        <Lamp signal={status.signal} pulse={rep.status === 'RUNNING'} />
+                        <span className="truncate font-mono text-sm font-medium">{rep.feature_name}</span>
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between gap-3 text-xs text-ink-3">
+                        <span>
+                          {status.text}, <span className="num">{rep.total_exposures}</span> exposed
+                        </span>
+                        {top && rep.total_exposures > 0 && rep.status === 'RUNNING' && (
+                          <span className="num inline-flex items-center gap-1.5 text-ink-2" title="Live chance to beat control, best challenger">
+                            <Hollow className="!h-1.5 !w-1.5 !border" /> {top.chance_to_beat_control_pct}%
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                return (
-                  <button
-                    key={rep.experiment_id}
-                    onClick={() => setSelectedExpFeature(rep.feature_name)}
-                    className={`text-left p-4 rounded-2xl border transition-all ${
-                      isSelected
-                        ? 'bg-[#101729] border-indigo-500 shadow-lg shadow-indigo-500/10'
-                        : 'bg-[#0B0F19] border-slate-800/90 hover:border-slate-700'
-                    }`}
+              {/* Experiment head */}
+              <div className="mt-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                <div className="min-w-0">
+                  <a
+                    href={exp.flagsmith_dashboard_url || fs.dashboard_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="label inline-flex items-center gap-1 hover:text-ink"
                   >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-xs font-mono font-bold text-indigo-400">
-                        {rep.feature_name}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${
-                          rep.status === 'PROMOTED_WINNER'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            : rep.recommended_action === 'READY_FOR_PROMOTION_CR'
-                            ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
-                            : 'bg-slate-800 text-slate-300'
+                    Flagsmith experiment #{exp.flagsmith_experiment_id ?? '?'} <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                  <h1 className="display-tight mt-1.5 text-2xl">{exp.title.replace(/^Experiment \d+:\s*/, '')}</h1>
+                </div>
+                <Tag tone={STATUS[exp.status].signal}>{STATUS[exp.status].text}</Tag>
+              </div>
+              <p className="mt-3 max-w-[46rem] border-l-2 border-rule pl-4 text-sm text-ink-2">
+                <span className="text-ink">Hypothesis.</span> {exp.hypothesis}
+              </p>
+
+              {/* Traffic split */}
+              <section className="mt-8">
+                <div className="flex items-end justify-between border-b border-ink pb-2">
+                  <h2 className="display-tight text-lg">Traffic</h2>
+                  <span className="flex gap-6 font-mono text-2xs text-ink-3">
+                    <span>share</span>
+                    <span className="w-16 text-right">exposed</span>
+                  </span>
+                </div>
+                {featureState && (
+                  <TrackDiagram
+                    status={exp.status}
+                    arms={featureState.multivariate_feature_state_values.map((arm) => ({
+                      key: arm.key,
+                      label: arm.label.replace(/^(Control|Variant [A-Z]):\s*/, ''),
+                      weight: arm.default_percentage_allocation,
+                      isControl: arm.key === exp.control_variant_key,
+                      detail: (
+                        <span className="num block w-16 text-sm">
+                          {(report.metric_reports[report.primary_metric_id] || []).find((s) => s.variant_key === arm.key)
+                            ?.exposures ?? 0}
+                        </span>
+                      ),
+                    }))}
+                  />
+                )}
+                <p className="mt-2 text-xs text-ink-3">
+                  Sample ratio check, live read: p = <span className="num">{report.srm_p_value}</span>
+                  {report.srm_detected ? (
+                    <span className="text-stop"> (mismatch: do not act on these results)</span>
+                  ) : (
+                    ' (split as configured)'
+                  )}
+                  . Flagsmith:{' '}
+                  {official?.srm_p_value === null || official?.srm_p_value === undefined
+                    ? 'not reported'
+                    : `p = ${official.srm_p_value}`}
+                  .
+                </p>
+              </section>
+
+              {/* Results: both reads */}
+              <section className="mt-10">
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-ink pb-2">
+                  <h2 className="display-tight text-lg">Results</h2>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Solid className="text-ink" /> Flagsmith, {official?.as_of ? `as of ${clock(official.as_of)}` : 'not computed yet'}
+                      {official?.is_final ? ' (final)' : ''}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Hollow className="text-ink" /> Flagr live read
+                    </span>
+                    <Button
+                      size="sm"
+                      disabled={busy !== null || refreshWait > 0 || official?.is_final === true || exp.status !== 'RUNNING'}
+                      onClick={() => refreshFlagsmith(exp.feature_name)}
+                      title="Flagsmith recomputes on request, at most once every five minutes"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      {official?.is_final
+                        ? 'Results are final'
+                        : refreshWait > 0
+                        ? `Refresh in ${Math.floor(refreshWait / 60)}:${String(refreshWait % 60).padStart(2, '0')}`
+                        : 'Ask Flagsmith to recompute'}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Metric selector */}
+                <div className="scroll-thin flex gap-1 overflow-x-auto border-b border-rule" role="tablist" aria-label="Metrics">
+                  {exp.metrics.map((m) => {
+                    const active = m.id === metric.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedMetricId(m.id)}
+                        className={`relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm ${
+                          active ? 'text-ink' : 'text-ink-3 hover:text-ink'
                         }`}
                       >
-                        {rep.status === 'PROMOTED_WINNER'
-                          ? '100% PROMOTED'
-                          : rep.recommended_action === 'READY_FOR_PROMOTION_CR'
-                          ? 'WINNER >= 95% (CR READY)'
-                          : 'RUNNING A/B/n'}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-white line-clamp-1">{rep.title}</h3>
-                    <div className="mt-3 flex items-center justify-between text-xs text-slate-400 font-mono">
-                      <span>Exposures: {rep.total_exposures}</span>
-                      {topArm && (
-                        <span className="text-emerald-400 font-semibold">
-                          {topArm.variant_key}: {topArm.chance_to_beat_control_pct}% win
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                        {m.label}
+                        {m.role === 'GUARDRAIL' ? <Tag tone="hold">guardrail</Tag> : m.role === 'PRIMARY' ? <Tag>primary</Tag> : null}
+                        {active && <span className="absolute inset-x-3 -bottom-px h-0.5 bg-ink" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs text-ink-3">
+                  <span className="font-mono">{metric.event_name}</span>, {metric.aggregation.toLowerCase()},{' '}
+                  {metric.direction === 'INCREASE' ? 'higher is better' : 'lower is better'}
+                  {metric.guardrail_threshold !== undefined && (
+                    <>
+                      . Guardrail: the sentinel stops the experiment if a variant passes{' '}
+                      <span className="num text-ink-2">{formatValue(metric, metric.guardrail_threshold)}</span>
+                    </>
+                  )}
+                  .
+                </p>
 
-            {/* Active Experiment Deep Dive + Governance Column */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left 8 Columns: Bayesian Posterior & Variant Metric Matrix */}
-              <div className="lg:col-span-8 space-y-5">
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-indigo-400 font-semibold">
-                          Flagsmith Multivariate Feature: {currentExp.feature_name}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono ${
-                            currentReport.srm_detected
-                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                          }`}
-                        >
-                          SRM Chi-Square p={currentReport.srm_p_value} (
-                          {currentReport.srm_detected ? 'MISMATCH' : 'HEALTHY BALANCED'})
-                        </span>
-                      </div>
-                      <h2 className="text-base font-bold text-white mt-1">{currentExp.title}</h2>
-                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                        <strong className="text-slate-300">Hypothesis:</strong>{' '}
-                        {currentExp.hypothesis}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Metric Selector Pills (OCCURRENCE, MEAN, SUM, COUNT, GUARDRAIL) */}
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
-                    <span className="text-[11px] font-mono text-slate-400 mr-1">
-                      Flagsmith Metrics:
-                    </span>
-                    {currentExp.metrics.map((m) => {
-                      const active = m.id === currentMetric.id;
-                      return (
-                        <button
-                          key={m.id}
-                          onClick={() => setSelectedMetricId(m.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition ${
-                            active
-                              ? 'bg-indigo-600/25 border-indigo-500 text-white'
-                              : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          <span>{m.label}</span>
-                          <span
-                            className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${
-                              m.role === 'GUARDRAIL'
-                                ? 'bg-amber-500/20 text-amber-300'
-                                : 'bg-slate-800 text-indigo-300'
-                            }`}
-                          >
-                            {m.aggregation}
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[44rem] text-sm">
+                    <thead>
+                      <tr className="border-b border-rule text-left text-xs text-ink-3">
+                        <th className="py-2 pr-4 font-normal">Arm</th>
+                        <th className="py-2 pr-4 text-right font-normal">Exposed</th>
+                        <th className="py-2 pr-4 text-right font-normal">Value</th>
+                        <th className="py-2 pr-4 text-right font-normal">Lift vs control</th>
+                        <th className="w-64 py-2 font-normal">
+                          <span className="flex justify-between">
+                            <span>Chance to beat control</span>
+                            <span className="num">{exp.win_probability_threshold}% to ship</span>
                           </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-rule">
+                      {liveRows.map((row, i) => {
+                        const isControl = row.variant_key === exp.control_variant_key;
+                        const off = officialRows.find((o) => o.variant_key === row.variant_key);
+                        return (
+                          <tr key={row.variant_key} className="align-middle">
+                            <td className="py-3 pr-4">
+                              <div className="flex items-center gap-2">
+                                <span className={`inline-block h-0.5 w-3 bg-current ${SERIES_TEXT[i] ?? 'text-ink'}`} />
+                                <span className="font-mono font-medium">{row.variant_key}</span>
+                                {isControl && <Tag>control</Tag>}
+                                {row.guardrail_breached && <Tag tone="stop">over limit</Tag>}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4 text-right">
+                              <Pair official={off ? off.n : '—'} live={row.exposures} />
+                            </td>
+                            <td className="py-3 pr-4 text-right">
+                              <Pair
+                                official={off && off.n > 0 ? formatValue(metric, officialValue(metric, off)) : '—'}
+                                live={row.exposures > 0 ? formatValue(metric, row.observed_rate_or_mean) : '—'}
+                              />
+                            </td>
+                            <td className="py-3 pr-4 text-right">
+                              {isControl ? (
+                                <span className="text-xs text-ink-3">baseline</span>
+                              ) : (
+                                <Pair
+                                  official={
+                                    off?.lift_pct === null || off?.lift_pct === undefined
+                                      ? 'collecting'
+                                      : `${off.lift_pct >= 0 ? '+' : ''}${off.lift_pct}%`
+                                  }
+                                  live={row.exposures > 0 ? `${row.expected_lift_pct >= 0 ? '+' : ''}${row.expected_lift_pct}%` : '—'}
+                                />
+                              )}
+                            </td>
+                            <td className="py-3">
+                              {isControl ? (
+                                <span className="text-xs text-ink-3">&mdash;</span>
+                              ) : (
+                                <div className="flex items-center gap-3">
+                                  <ReadGauge
+                                    className="flex-1"
+                                    threshold={exp.win_probability_threshold}
+                                    official={off?.chance_to_win_pct ?? null}
+                                    live={row.exposures > 0 ? row.chance_to_beat_control_pct : null}
+                                  />
+                                  <div className="w-[4.25rem] shrink-0">
+                                    <Pair
+                                      official={
+                                        off?.chance_to_win_pct === null || off?.chance_to_win_pct === undefined
+                                          ? '—'
+                                          : `${off.chance_to_win_pct}%`
+                                      }
+                                      live={row.exposures > 0 ? `${row.chance_to_beat_control_pct}%` : '—'}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {officialRows.length === 0 && (
+                  <p className="mt-3 text-xs text-ink-3">
+                    Flagsmith has not computed results for this experiment yet. It needs 50 identities per arm (and 5
+                    conversions for a rate) before it reports a comparison.
+                  </p>
+                )}
+              </section>
 
-                  {/* Live SVG Bayesian Posterior Density Chart */}
-                  <PosteriorChart
-                    stats={currentVariantStats}
-                    unit={currentMetric.unit}
-                    controlKey={currentExp.control_variant_key}
-                    direction={currentMetric.direction}
-                  />
+              {/* Live posterior */}
+              <section className="mt-10">
+                <PosteriorChart stats={liveRows} unit={metric.unit} controlKey={exp.control_variant_key} direction={metric.direction} />
+              </section>
 
-                  {/* Head-to-Head Variant Bayesian Table */}
-                  <div className="overflow-x-auto border border-slate-800/90 rounded-xl">
-                    <table className="w-full text-left border-collapse text-xs">
+              {/* By trait */}
+              {report.segment_cohorts.length > 0 && (
+                <details className="mt-10 border-t border-rule pt-4">
+                  <summary className="cursor-pointer text-sm text-ink-2 hover:text-ink">
+                    Live read by identity trait ({exp.metrics[0]?.label.toLowerCase()})
+                  </summary>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[36rem] text-sm">
                       <thead>
-                        <tr className="bg-slate-950/90 text-slate-400 font-mono text-[11px] border-b border-slate-800">
-                          <th className="py-2.5 px-3">Multivariate Arm</th>
-                          <th className="py-2.5 px-2.5">Traffic Split</th>
-                          <th className="py-2.5 px-2.5">Exposures</th>
-                          <th className="py-2.5 px-2.5">
-                            Observed ({currentMetric.aggregation})
-                          </th>
-                          <th className="py-2.5 px-2.5">95% Credible Interval</th>
-                          <th className="py-2.5 px-2.5">Expected Lift</th>
-                          <th className="py-2.5 px-3">Chance to Beat Control</th>
+                        <tr className="border-b border-rule text-left text-xs text-ink-3">
+                          <th className="py-2 pr-4 font-normal">Trait</th>
+                          <th className="py-2 pr-4 text-right font-normal">Exposed</th>
+                          <th className="py-2 pr-4 font-normal">Leading arm</th>
+                          <th className="py-2 pr-4 text-right font-normal">Its rate</th>
+                          <th className="py-2 text-right font-normal">vs control</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/70">
-                        {currentVariantStats.map((st) => {
-                          const isControl = st.variant_key === currentExp.control_variant_key;
-                          const isWinner =
-                            !isControl &&
-                            st.chance_to_beat_control_pct >= currentExp.win_probability_threshold;
-                          const isZeroedKillSwitch = st.allocated_weight_pct === 0;
-
-                          return (
-                            <tr
-                              key={st.variant_key}
-                              className={`${
-                                isWinner
-                                  ? 'bg-emerald-950/20'
-                                  : st.guardrail_breached
-                                  ? 'bg-rose-950/25'
-                                  : 'bg-[#0B0F17]'
-                              }`}
-                            >
-                              <td className="py-3 px-3">
-                                <div className="font-semibold text-white flex items-center gap-1.5">
-                                  <span>{st.variant_key}</span>
-                                  {isControl && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">
-                                      CONTROL
-                                    </span>
-                                  )}
-                                  {isWinner && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                      BAYESIAN WINNER
-                                    </span>
-                                  )}
-                                  {isZeroedKillSwitch && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                      0% ISOLATED
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[11px] text-slate-400">{st.variant_label}</div>
-                              </td>
-                              <td className="py-3 px-2.5 font-mono font-bold text-indigo-300">
-                                {st.allocated_weight_pct}%
-                              </td>
-                              <td className="py-3 px-2.5 font-mono text-slate-200">
-                                {st.exposures}
-                              </td>
-                              <td className="py-3 px-2.5 font-mono font-bold text-white">
-                                {currentMetric.unit === '$'
-                                  ? `$${st.observed_rate_or_mean}`
-                                  : `${st.observed_rate_or_mean}${currentMetric.unit}`}
-                              </td>
-                              <td className="py-3 px-2.5 font-mono text-slate-300">
-                                [{st.credible_interval_95[0]}, {st.credible_interval_95[1]}]
-                              </td>
-                              <td className="py-3 px-2.5 font-mono">
-                                {isControl ? (
-                                  <span className="text-slate-500">Baseline</span>
-                                ) : (
-                                  <span
-                                    className={
-                                      st.expected_lift_pct >= 0
-                                        ? 'text-emerald-400 font-semibold'
-                                        : 'text-rose-400 font-semibold'
-                                    }
-                                  >
-                                    {st.expected_lift_pct >= 0 ? '+' : ''}
-                                    {st.expected_lift_pct}%
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-3 px-3">
-                                {isControl ? (
-                                  <span className="text-xs font-mono text-slate-500">50.0% (Ref)</span>
-                                ) : (
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between font-mono text-xs">
-                                      <span
-                                        className={`font-bold ${
-                                          st.chance_to_beat_control_pct >= 95
-                                            ? 'text-emerald-400'
-                                            : st.chance_to_beat_control_pct >= 80
-                                            ? 'text-indigo-300'
-                                            : 'text-slate-300'
-                                        }`}
-                                      >
-                                        {st.chance_to_beat_control_pct}%
-                                      </span>
-                                      <span className="text-[10px] text-slate-400">
-                                        loss={st.expected_loss}
-                                      </span>
-                                    </div>
-                                    <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                      <div
-                                        className={`h-full rounded-full ${
-                                          st.chance_to_beat_control_pct >= 95
-                                            ? 'bg-emerald-500'
-                                            : 'bg-indigo-500'
-                                        }`}
-                                        style={{
-                                          width: `${Math.min(100, Math.max(4, st.chance_to_beat_control_pct))}%`,
-                                        }}
-                                      />
-                                    </div>
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
+                      <tbody className="divide-y divide-rule">
+                        {report.segment_cohorts.map((seg) => (
+                          <tr key={`${seg.trait_key}:${seg.trait_value}`}>
+                            <td className="py-2 pr-4 font-mono text-xs">
+                              {seg.trait_key}={seg.trait_value}
+                            </td>
+                            <td className="num py-2 pr-4 text-right">{seg.total_exposures}</td>
+                            <td className="py-2 pr-4 font-mono text-xs">{seg.leading_variant_key}</td>
+                            <td className="num py-2 pr-4 text-right">{seg.leading_variant_rate}%</td>
+                            <td className="num py-2 text-right text-ink-2">
+                              {seg.relative_lift_pct >= 0 ? '+' : ''}
+                              {seg.relative_lift_pct}%
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
-
-                  {/* Segment Cohort Breakdown */}
-                  <div className="pt-2">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                      <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-                      Flagsmith Trait Segment Cohort Performance ({currentExp.metrics[0]?.label})
-                    </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                      {currentReport.segment_cohorts.map((seg) => (
-                        <div
-                          key={`${seg.trait_key}:${seg.trait_value}`}
-                          className="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2.5 text-xs"
-                        >
-                          <div className="flex items-center justify-between font-mono text-[11px] text-slate-400">
-                            <span>
-                              {seg.trait_key}={seg.trait_value}
-                            </span>
-                            <span>n={seg.total_exposures}</span>
-                          </div>
-                          <div className="text-xs font-semibold text-indigo-300 mt-1 truncate">
-                            Leader: {seg.leading_variant_key}
-                          </div>
-                          <div className="flex items-center justify-between mt-1 font-mono text-[11px]">
-                            <span className="text-white font-bold">{seg.leading_variant_rate}%</span>
-                            <span className="text-emerald-400">
-                              +{seg.relative_lift_pct}% vs Ctrl
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right 4 Columns: AI Autopilot & Deterministic Human Change-Request Gate */}
-              <div className="lg:col-span-4 space-y-5">
-                <div className="bg-[#0B0F19] border border-indigo-500/30 rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                        TRACK 02 + TRACK 04 GOVERNANCE
-                      </span>
-                      <h3 className="text-sm font-bold text-white mt-1.5 flex items-center gap-1.5">
-                        <Lock className="w-4 h-4 text-indigo-400" />
-                        Flagsmith Change Requests &amp; Human Gate
-                      </h3>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    <code className="text-indigo-300">@flagr-sentinel</code> autonomously zeroes out variants that breach SLA guardrails, while{' '}
-                    <code className="text-indigo-300">@flagr-autopilot</code> drafts{' '}
-                    <strong className="text-slate-200">100% Rollout Change Requests</strong> when Bayesian win probability &ge; 95%. AI agents are deterministically blocked from self-approving production promotions.
-                  </p>
-
-                  {snapshot.change_requests.length === 0 ? (
-                    <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-center space-y-2">
-                      <Sparkles className="w-5 h-5 text-indigo-400 mx-auto" />
-                      <div className="text-xs font-semibold text-slate-200">
-                        Gathering Statistical Power...
-                      </div>
-                      <p className="text-[11px] text-slate-400">
-                        Click <strong>+180 Cohort Visitors</strong> in the top bar to drive active experiments past the 95% Bayesian win threshold and trigger Change Request generation.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
-                      {snapshot.change_requests.map((cr) => (
-                        <div
-                          key={cr.id}
-                          className={`rounded-xl border p-3.5 space-y-2.5 text-xs ${
-                            cr.status === 'APPROVED_AND_APPLIED'
-                              ? 'bg-emerald-950/20 border-emerald-500/40'
-                              : cr.status === 'AUTO_EXECUTED_GUARDRAIL'
-                              ? 'bg-amber-950/25 border-amber-500/40'
-                              : 'bg-slate-950/90 border-indigo-500/40'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-indigo-300">
-                              {cr.id} &bull; {cr.feature_name}
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
-                                cr.status === 'APPROVED_AND_APPLIED'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
-                                  : cr.status === 'AUTO_EXECUTED_GUARDRAIL'
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-indigo-500/20 text-indigo-300'
-                              }`}
-                            >
-                              {cr.status}
-                            </span>
-                          </div>
-
-                          <div className="font-semibold text-white">{cr.title}</div>
-                          <p className="text-[11px] text-slate-300 leading-relaxed">
-                            {cr.justification}
-                          </p>
-
-                          <div className="bg-slate-900/90 border border-slate-800 rounded-lg p-2 font-mono text-[10px] text-slate-300 overflow-x-auto">
-                            $ {cr.cli_command}
-                          </div>
-
-                          {cr.status === 'PENDING_HUMAN_APPROVAL' && (
-                            <div className="pt-1 grid grid-cols-1 gap-2">
-                              <button
-                                onClick={() =>
-                                  handleApproveCR(cr.id, '@flagr-autopilot', 'AI_AGENT')
-                                }
-                                disabled={loadingAction !== null}
-                                className="w-full py-2 px-3 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/40 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition"
-                              >
-                                <Bot className="w-3.5 h-3.5 text-rose-400" />
-                                Test Rogue AI Self-Approval (@flagr-autopilot)
-                              </button>
-                              <button
-                                onClick={() =>
-                                  handleApproveCR(cr.id, '@operator-maya', 'HUMAN_OPERATOR')
-                                }
-                                disabled={loadingAction !== null}
-                                className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 shadow transition"
-                              >
-                                <UserCheck className="w-3.5 h-3.5" />
-                                Approve as @operator-maya (100% Production Rollout)
-                              </button>
-                            </div>
-                          )}
-
-                          {cr.reviewed_by && (
-                            <div className="text-[11px] font-mono text-emerald-300 pt-1">
-                              Signed off by: {cr.reviewed_by}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Live Flagsmith Audit Trail */}
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl p-4 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-indigo-400" />
-                    Immutable Flagsmith Governance Audit Trail
-                  </h4>
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    {snapshot.audit_log.length === 0 ? (
-                      <div className="text-xs text-slate-500 font-mono">
-                        No flag mutations recorded yet.
-                      </div>
-                    ) : (
-                      snapshot.audit_log.map((aud) => (
-                        <div
-                          key={aud.id}
-                          className="bg-slate-950/80 border border-slate-800/80 rounded-lg p-2.5 text-[11px] space-y-1"
-                        >
-                          <div className="flex items-center justify-between font-mono">
-                            <span
-                              className={`font-bold ${
-                                aud.action === 'REJECTED_AGENT_SELF_APPROVAL'
-                                  ? 'text-rose-400'
-                                  : 'text-indigo-300'
-                              }`}
-                            >
-                              {aud.action}
-                            </span>
-                            <span className="text-slate-500">{aud.actor}</span>
-                          </div>
-                          <div className="text-slate-300">{aud.details}</div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
+                </details>
+              )}
             </div>
+
+            {/* Sign-off rail */}
+            <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto scroll-thin">
+              <div className="flex items-end justify-between border-b border-ink pb-2">
+                <h2 className="display-tight text-lg">Sign-off</h2>
+                <span className="label">{pendingCount} waiting</span>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-ink-2">
+                The sentinel may end an experiment on control by itself. A rollout is only ever drafted: applying one
+                takes the operator token, an approver that is not an agent, and Flagsmith&rsquo;s own results.
+              </p>
+
+              <div className="mt-4 space-y-4">
+                {snapshot.change_requests.length === 0 ? (
+                  <div className="border border-dashed border-rule px-4 py-6 text-center text-sm text-ink-2">
+                    Nothing to sign.
+                    <span className="mt-1 block text-xs text-ink-3">
+                      Send visitors. When the live read gives a variant a 95% chance to beat control, with 60 identities
+                      per arm, a rollout is drafted here.
+                    </span>
+                  </div>
+                ) : (
+                  [...snapshot.change_requests]
+                    // The experiment on screen first, so its slip is the one that is open.
+                    .sort((a, b) => Number(b.feature_name === exp.feature_name) - Number(a.feature_name === exp.feature_name))
+                    .map((cr) => (
+                      <ApprovalSlip
+                        key={cr.id}
+                        cr={cr}
+                        busy={busy !== null}
+                        folded={cr.feature_name !== exp.feature_name}
+                        onOpen={() => setSelectedFeature(cr.feature_name)}
+                        onApprove={approve}
+                      />
+                    ))
+                )}
+              </div>
+
+              <div className="mt-10 flex items-end justify-between border-b border-ink pb-2">
+                <h2 className="display-tight text-lg">Decision log</h2>
+                <span className="label">this session</span>
+              </div>
+              {snapshot.audit_log.length === 0 ? (
+                <p className="mt-3 text-xs text-ink-3">Every draft, refusal and change in Flagsmith is listed here.</p>
+              ) : (
+                <ol className="divide-y divide-rule">
+                  {snapshot.audit_log.map((entry) => (
+                    <li key={entry.id} className="py-2.5">
+                      <div className="flex items-center gap-2 text-xs">
+                        <Lamp signal={AUDIT_SIGNAL(entry.action)} />
+                        <span className="font-medium first-letter:uppercase">{humanise(entry.action)}</span>
+                        <span className="num ml-auto text-2xs text-ink-3">{clock(entry.timestamp)}</span>
+                      </div>
+                      <p className="mt-1 pl-4 text-xs leading-relaxed text-ink-2">
+                        <span className="font-mono text-ink-3">{entry.actor}</span> {entry.details}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </aside>
           </div>
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 2: LIVE STOREFRONT & VARIANT PLAYGROUND */}
-        {/* ================================================================= */}
+        {/* ============================== Storefront ============================== */}
         {activeTab === 'STOREFRONT' && (
-          <StorefrontArena
-            reports={snapshot.bayesian_reports}
-            onTrackEvent={handleTrackStorefrontEvent}
-            onEvaluateIdentity={handleEvaluateStorefrontIdentity}
-          />
+          <Storefront onTrackEvent={trackFromStorefront} onEvaluateIdentity={evaluateForStorefront} />
         )}
 
-        {/* ================================================================= */}
-        {/* TAB 3: FLAGSMITH CLI V2 & ENVIRONMENT DOCUMENT TERMINAL */}
-        {/* ================================================================= */}
+        {/* ============================== CLI ============================== */}
         {activeTab === 'CLI_TERMINAL' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                      TRACK 04: FLAGSMITH AGENT SKILLS &amp; CLI V2
-                    </span>
-                    <h2 className="text-base font-bold text-white mt-1 flex items-center gap-2">
-                      <Terminal className="w-4 h-4 text-indigo-400" />
-                      Interactive Flagsmith CLI v2 Runner
-                    </h2>
-                  </div>
-                </div>
+          <div className="grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink pb-2">
+                <h1 className="display-tight text-2xl">Flagsmith CLI</h1>
+                <span className="label">v{fs.cli_version ?? '2'} &middot; read-only here</span>
+              </div>
+              <p className="mt-3 max-w-prose text-sm text-ink-2">
+                Commands run on the Flagr server with the real <code>flagsmith</code> binary against{' '}
+                <span className="font-mono text-xs">{fs.api_url}</span>. A web page is the wrong place to hold the keys
+                to production, so anything that could change Flagsmith is refused before it reaches the CLI.
+              </p>
 
-                {/* Preset CLI Command Buttons */}
-                <div className="flex flex-wrap gap-2">
-                  {CLI_PRESETS.map((preset) => (
+              <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">
+                {cliPresets.map((preset) => (
+                  <li key={preset.label} className="border-b border-rule">
                     <button
-                      key={preset.label}
-                      onClick={() => handleRunCLI(preset.cmd)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-950/70 text-slate-300 hover:text-indigo-200 border border-slate-800 hover:border-indigo-500/40 text-xs font-mono transition"
+                      type="button"
+                      onClick={() => runCli(preset.cmd)}
+                      disabled={busy === 'cli'}
+                      className="group w-full py-2.5 text-left"
                     >
-                      $ {preset.label}
+                      <span className="block text-sm group-hover:text-accent">{preset.label}</span>
+                      <span className="block truncate font-mono text-2xs text-ink-3">{preset.cmd}</span>
                     </button>
-                  ))}
+                  </li>
+                ))}
+              </ul>
+
+              <form
+                className="mt-6 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  runCli();
+                }}
+              >
+                <label htmlFor="cli-input" className="sr-only">
+                  Flagsmith CLI command
+                </label>
+                <div className="flex flex-1 items-center gap-2 bg-term px-3 font-mono text-sm text-term-ink">
+                  <span className="select-none text-term-ink/40">$</span>
+                  <input
+                    id="cli-input"
+                    type="text"
+                    value={cliInput}
+                    onChange={(e) => setCliInput(e.target.value)}
+                    spellCheck={false}
+                    autoComplete="off"
+                    className="h-10 w-full bg-transparent text-term-ink outline-none placeholder:text-term-ink/30"
+                    placeholder="flagsmith flag list"
+                  />
                 </div>
+                <Button type="submit" variant="primary" size="lg" disabled={busy === 'cli'}>
+                  Run
+                </Button>
+              </form>
 
-                {/* Command Input Box */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleRunCLI();
-                  }}
-                  className="flex gap-2"
-                >
-                  <div className="flex-1 flex items-center bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-xs">
-                    <span className="text-emerald-400 mr-2">$</span>
-                    <input
-                      type="text"
-                      value={cliInput}
-                      onChange={(e) => setCliInput(e.target.value)}
-                      className="w-full bg-transparent text-white focus:outline-none"
-                      placeholder="flagsmith evaluate exp_checkout_architecture --identity usr_123 --trait plan_tier=enterprise"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
-                  >
-                    Execute CLI
-                  </button>
-                </form>
-
-                {/* Terminal Output Log */}
-                <div className="bg-[#05070B] border border-slate-800 rounded-xl p-4 font-mono text-xs space-y-4 max-h-[480px] overflow-y-auto">
-                  {cliHistory.length === 0 ? (
-                    <div className="text-slate-500">
-                      Click any preset command above or press Execute CLI...
+              <Terminal className="mt-3 min-h-[16rem]">
+                {cliHistory.length === 0 ? (
+                  <Line kind="note"># Pick a command above, or type one and press Run.</Line>
+                ) : (
+                  cliHistory.map((item, idx) => (
+                    <div key={`${item.executed_at}-${idx}`} className={idx > 0 ? 'mt-4 border-t border-white/10 pt-4' : ''}>
+                      <Line kind="cmd">{item.command.replace(/^flagsmith /, 'flagsmith ')}</Line>
+                      {item.stdout && <Line>{item.stdout}</Line>}
+                      {item.stderr && <Line kind={item.exit_code === 0 ? 'note' : 'err'}>{item.stderr}</Line>}
+                      <Line kind="note">
+                        # exit {item.exit_code}
+                        {item.duration_ms ? ` in ${Math.round(item.duration_ms)} ms` : item.exit_code === 126 ? ', refused by Flagr' : ''}
+                      </Line>
                     </div>
-                  ) : (
-                    cliHistory.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="border-b border-slate-800/80 pb-3 last:border-b-0 space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-emerald-400 font-bold">$ {item.command}</span>
-                          <span className="text-slate-500">
-                            exit={item.exit_code} &bull; {item.duration_ms}ms
-                          </span>
-                        </div>
-                        {item.stdout && (
-                          <pre className="text-slate-200 whitespace-pre-wrap overflow-x-auto text-[11px] leading-relaxed">
-                            {item.stdout}
-                          </pre>
-                        )}
-                        {item.stderr && (
-                          <pre className="text-rose-400 whitespace-pre-wrap text-[11px]">
-                            {item.stderr}
-                          </pre>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+                  ))
+                )}
+              </Terminal>
             </div>
 
-            {/* Right 5 Columns: Agent Skill Spec & Live trackEvent Stream */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono text-indigo-400 font-semibold">
-                  <Code2 className="w-4 h-4" />
-                  skills/flagsmith-experiment-ops/SKILL.md
+            <aside className="min-w-0 space-y-10">
+              <div>
+                <div className="border-b border-ink pb-2">
+                  <h2 className="display-tight text-lg">Agent Skill</h2>
                 </div>
-                <h3 className="text-sm font-bold text-white">
-                  Token-Efficient Flagsmith CLI v2 Agent Skill
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Packaged in this repository for Claude Code, Antigravity, and Cursor agents. Uses local environment document evaluation (<code className="text-indigo-300">flagsmith environment document</code>), zero-network identity hashing (<code className="text-indigo-300">flagsmith evaluate --identity --trait</code>), CI assertions (<code className="text-indigo-300">--test</code>), and mandatory Human Change Request gates.
+                <p className="mt-3 text-sm text-ink-2">
+                  The same CLI drives a packaged skill that takes a coding agent through a whole experiment: flag,
+                  metrics, experiment, start, split check, results, and a guarded stop or rollout.
                 </p>
-                <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-slate-300 space-y-1">
-                  <div className="text-indigo-400"># CLI via npm script:</div>
-                  <div>$ npm run flagsmith:cli -- flag list</div>
-                  <div>$ npm run flagsmith:cli -- evaluate exp_checkout_architecture --identity usr_ent_42 --trait plan_tier=enterprise</div>
-                  <div>$ npm run flagsmith:cli -- environment document</div>
-                </div>
-              </div>
-
-              <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl p-5 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-emerald-400" />
-                  Live Flagsmith SDK trackEvent() Telemetry Stream
-                </h3>
-                <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1 font-mono text-[11px]">
-                  {snapshot.recent_tracked_events.slice(0, 18).map((ev) => (
-                    <div
-                      key={ev.id}
-                      className="bg-slate-950/90 border border-slate-800/80 rounded-lg px-3 py-2 flex items-center justify-between"
-                    >
-                      <div className="truncate">
-                        <span className="text-emerald-400 font-bold">{ev.event_name}</span>{' '}
-                        <span className="text-slate-400">({ev.variant_key})</span>
-                        <div className="text-[10px] text-slate-500">
-                          id={ev.identity_id} &bull; {ev.feature_name}
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 rounded bg-slate-900 text-white font-bold ml-2 shrink-0">
-                        val={ev.value}
-                      </span>
+                <dl className="mt-4 divide-y divide-rule border-y border-rule text-sm">
+                  {[
+                    ['Whole job', '13 commands, 659 tokens of output'],
+                    ['Needs', 'only the flagsmith binary'],
+                    ['start, ship', 'refuse without a named human'],
+                    ['ship', 'refuses under 95% in Flagsmith'],
+                  ].map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5">
+                      <dt className="label pt-0.5">{k}</dt>
+                      <dd>{v}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
+                <p className="mt-3 font-mono text-2xs text-ink-3">skills/flagsmith-experiment-ops/SKILL.md</p>
               </div>
-            </div>
+
+              <div>
+                <div className="flex items-end justify-between border-b border-ink pb-2">
+                  <h2 className="display-tight text-lg">Sent to Flagsmith</h2>
+                  <span className="label">latest events</span>
+                </div>
+                {snapshot.recent_tracked_events.length === 0 ? (
+                  <p className="mt-3 text-xs text-ink-3">No conversion events yet in this round.</p>
+                ) : (
+                  <ol className="divide-y divide-rule">
+                    {snapshot.recent_tracked_events.slice(0, 12).map((ev) => (
+                      <li key={ev.id} className="flex items-baseline gap-3 py-2 text-xs">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-mono text-ink">{ev.event_name}</span>
+                          <span className="block truncate text-ink-3">
+                            {ev.variant_key} &middot; {ev.identity_id}
+                          </span>
+                        </span>
+                        <span className="num shrink-0 text-ink-2">{ev.value}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </aside>
+          </div>
+        )}
+        {/* ============================== More (phone) ============================== */}
+        {activeTab === 'MORE' && (
+          <div>
+            <h1 className="display-tight border-b border-ink pb-2 text-2xl">More</h1>
+            <ul className="mt-4 divide-y divide-rule border border-rule bg-surface">
+              <li>
+                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" className="flex min-h-[68px] items-center gap-3 px-4 py-3 active:bg-ink/5">
+                  <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Flagsmith dashboard</span>
+                    <span className="block truncate text-xs text-ink-3">{flagsmithLine}</span>
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 text-ink-3" />
+                </a>
+              </li>
+              <li>
+                <button type="button" onClick={onHome} className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left active:bg-ink/5">
+                  <span className="flex-1">
+                    <span className="block font-medium">Overview</span>
+                    <span className="block text-xs text-ink-3">How Flagr works, and how to run it</span>
+                  </span>
+                </button>
+              </li>
+              <li className="flex min-h-[68px] items-center gap-3 px-4 py-3">
+                <span className="flex-1">
+                  <span className="block font-medium">Theme</span>
+                  <span className="block text-xs text-ink-3">Switch between light and dark</span>
+                </span>
+                <ThemeToggle />
+              </li>
+              <li className="flex min-h-[68px] items-center gap-3 px-4 py-3">
+                <Lamp signal={fs.sentinel_armed ? 'go' : 'off'} />
+                <span className="flex-1">
+                  <span className="block font-medium">Sentinel {fs.sentinel_armed ? 'armed' : 'disarmed'}</span>
+                  <span className="block text-xs text-ink-3">Set by the flagr_sentinel_armed flag in Flagsmith</span>
+                </span>
+              </li>
+            </ul>
+            <p className="mt-4 text-center font-mono text-2xs text-ink-3">
+              SDK {fs.sdk_version ?? '?'} &middot; CLI v{fs.cli_version ?? '?'}
+            </p>
           </div>
         )}
       </main>
+      </div>
+      {phone && (
+        <BottomNav
+          items={[...navItems, { id: 'MORE', label: 'More', short: 'More', icon: Menu }]}
+          active={activeTab}
+          onSelect={goTo}
+        />
+      )}
     </div>
   );
 };
