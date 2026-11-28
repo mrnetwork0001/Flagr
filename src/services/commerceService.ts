@@ -1,5 +1,7 @@
-import { FlagsmithEngineClient } from '../flagsmith/flagsmithClient.js';
+import { ExperimentBackend } from '../flagsmith/flagsmithClient.js';
 import { FlagsmithEvaluatedFlag } from '../flagsmith/types.js';
+import { CONCIERGE_TIMEOUT_MS } from '../flagsmith/catalog.js';
+import { ModelCallError, type ModelClient } from '../ai/ogCompute.js';
 
 export interface CheckoutExecutionResponse {
   order_id: string;
@@ -35,34 +37,92 @@ export interface AiConciergeExecutionResponse {
   request_id: string;
   identity_id: string;
   evaluated_flag: FlagsmithEvaluatedFlag;
-  model_tier: string;
+  /** The prompt strategy this arm's Flagsmith config selected. */
   strategy_executed: string;
+  question: string;
+  /** The model's answer, or null when it timed out or failed. */
+  answer: string | null;
+  status: 'ANSWERED' | 'TIMEOUT' | 'ERROR';
+  error: string | null;
+  /** The model that answered and who served it. */
+  model: string;
+  provider: string;
+  /** Wall-clock time from the question to the answer (or to giving up), measured on the server. */
   measured_latency_ms: number;
+  /** Part of that time added by the fault flag in Flagsmith (0 when the flag is off). */
+  fault_delay_ms: number;
+  output_tokens: number | null;
   sla_breached: boolean;
-  recommendation_headline: string;
-  spec_matrix: Array<{ tier: string; throughput: string; edge_eval_p99: string; fit_score: string }>;
   converted: boolean;
   tracked_events: string[];
   executed_at: string;
 }
 
+/** The demo shop's own catalog: the same plans and add-ons the pricing and checkout code sell. */
+const SHOP_FACTS = `Shop catalog (the only facts you may use):
+- Starter plan: $49 per month, for teams of up to 7 seats.
+- Growth plan: $149 per month, for teams of 8 to 24 seats.
+- Enterprise plan: $499 per month, for teams of 25 seats or more.
+- Add-on: AI Dedicated Edge Cache Pack, $68.
+- Add-on: 99.99% Uptime SLA Guarantee, $21.
+If the buyer asks for something the catalog does not state, say so plainly.`;
+
+/**
+ * One prompt per arm. The arm's remote config in Flagsmith carries `system_strategy`; this table
+ * turns it into what the model is actually asked to do. The upsell strategy asks for more
+ * reasoning and a longer answer, so it is slower for a real reason.
+ */
+// The token limits leave room for the model's own reasoning: a limit that is too tight comes back
+// as an empty answer, which is counted as an error like any other failure.
+const STRATEGIES: Record<string, { system: string; maxTokens: number }> = {
+  helpful_faq: {
+    system: `You are the shop's assistant. Answer the buyer's question in at most two short sentences. Plain text.\n\n${SHOP_FACTS}`,
+    maxTokens: 700,
+  },
+  deterministic_spec_matrix: {
+    system: `You are the shop's solutions architect. Reply with exactly four lines of plain text: one line per plan as "Plan | price | who it fits", then a last line starting "Best fit:" naming one plan for this buyer and why in a few words.\n\n${SHOP_FACTS}`,
+    maxTokens: 900,
+  },
+  aggressive_multi_step_upsell: {
+    system: `You are the shop's senior sales engineer. Work through the buyer's needs in four numbered steps, then recommend the largest plan you can honestly justify together with both add-ons, and close with the total monthly cost. At most 110 words, plain text.\n\n${SHOP_FACTS}`,
+    maxTokens: 1000,
+  },
+};
+
+export const CONCIERGE_SLA_MS = 8000;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export class CommerceExecutionService {
   private orderSeq = 9000;
 
-  constructor(private readonly client: FlagsmithEngineClient) {}
+  /**
+   * @param model Answers the AI concierge's questions. Without one the concierge refuses to run:
+   *              Flagr does not make answers or latencies up.
+   */
+  constructor(
+    private readonly client: ExperimentBackend,
+    private readonly model: ModelClient | null = null,
+    private readonly timeoutMs = CONCIERGE_TIMEOUT_MS
+  ) {}
+
+  public get conciergeAvailable(): boolean {
+    return this.model !== null;
+  }
 
   /**
-   * Executes the feature-flagged Checkout Pipeline (`exp_checkout_architecture`).
-   * Each variant executes a distinct backend pricing, bundle, and validation workflow.
+   * Runs the checkout pipeline for whichever arm of `exp_checkout_architecture` Flagsmith assigns
+   * this identity. The bundle discount and trust badge come from the arm's remote config, which is
+   * the flag value stored in Flagsmith. Conversions are sent to Flagsmith as events.
    */
-  public executeCheckout(params: {
+  public async executeCheckout(params: {
     identityId: string;
     traits?: Record<string, string | number | boolean>;
     includeAiBundle?: boolean;
     simulatePaymentFault?: boolean;
-  }): CheckoutExecutionResponse {
+  }): Promise<CheckoutExecutionResponse> {
     const traits = params.traits || {};
-    const evaluated = this.client.evaluateFlag(
+    const evaluated = await this.client.evaluateFlag(
       'exp_checkout_architecture',
       params.identityId,
       traits,
@@ -133,7 +193,7 @@ export class CommerceExecutionService {
     const rawSubtotal = items.reduce((acc, it) => acc + it.amount_usd, 0);
     const totalCharged = Number((rawSubtotal * (1 - discountPct / 100)).toFixed(2));
 
-    // Track real events into Flagsmith Experimentation
+    // Conversion events for this experiment's Flagsmith metrics
     for (let i = 0; i < stepsRun.length; i++) {
       this.client.trackEvent('checkout_steps_interacted', {
         identityId: params.identityId,
@@ -179,15 +239,15 @@ export class CommerceExecutionService {
   /**
    * Executes the feature-flagged Pricing & Packaging Engine (`exp_pricing_packaging_engine`).
    */
-  public executePricingQuote(params: {
+  public async executePricingQuote(params: {
     identityId: string;
     traits?: Record<string, string | number | boolean>;
     requestedSeats?: number;
     commitUpgrade?: boolean;
-  }): PricingQuoteResponse {
+  }): Promise<PricingQuoteResponse> {
     const traits = params.traits || {};
     const seats = Math.max(1, Number(params.requestedSeats || traits.seat_count || 15));
-    const evaluated = this.client.evaluateFlag(
+    const evaluated = await this.client.evaluateFlag(
       'exp_pricing_packaging_engine',
       params.identityId,
       { ...traits, seat_count: seats },
@@ -243,67 +303,77 @@ export class CommerceExecutionService {
   }
 
   /**
-   * Executes the feature-flagged AI Concierge Routing Strategy (`exp_ai_concierge_strategy`).
+   * Answers a buyer's question with a real model call, using the prompt strategy of whichever arm
+   * of `exp_ai_concierge_strategy` Flagsmith assigns this identity.
+   *
+   * The latency sent to Flagsmith is the measured wall-clock time of this request. While the
+   * `flagr_concierge_fault` flag is on in Flagsmith, the upsell arm really waits before calling
+   * the model; an answer that does not arrive within the timeout is abandoned and recorded as a
+   * timeout.
    */
-  public executeAiConcierge(params: {
+  public async executeAiConcierge(params: {
     identityId: string;
     traits?: Record<string, string | number | boolean>;
     query?: string;
     convertRecommendation?: boolean;
-    simulateLatencySpike?: boolean;
-  }): AiConciergeExecutionResponse {
+  }): Promise<AiConciergeExecutionResponse> {
+    if (!this.model) {
+      throw new Error(
+        'The AI concierge needs a model. Put OG_COMPUTE_API_KEY in .env (see .env.example) and restart Flagr.'
+      );
+    }
     const traits = params.traits || {};
-    const evaluated = this.client.evaluateFlag(
+    const question = (params.query || 'Which plan fits a team of 12 engineers that needs an uptime guarantee?')
+      .trim()
+      .slice(0, 500);
+    const evaluated = await this.client.evaluateFlag(
       'exp_ai_concierge_strategy',
       params.identityId,
       traits,
       { recordExposure: true }
     );
 
-    const modelTier = String(evaluated.config_payload.model_tier || 'flagr-standard-rag-v1');
-    const strategy = String(evaluated.config_payload.system_strategy || 'helpful_faq');
+    const strategyKey = String(evaluated.config_payload.system_strategy || 'helpful_faq');
+    const strategy = STRATEGIES[strategyKey] || STRATEGIES.helpful_faq;
 
-    let latencyMs = 312;
-    let headline =
-      'Standard FAQ Answer: Both Growth and Enterprise tiers support multi-region edge flag evaluation.';
-    let matrix = [
-      { tier: 'Growth', throughput: '25k req/s', edge_eval_p99: '2.4ms', fit_score: '84%' },
-    ];
+    const started = performance.now();
+    const elapsed = () => Math.round(performance.now() - started);
+    const faultDelay =
+      evaluated.variant_key === 'variant_b_aggressive_upsell' ? await this.client.getConciergeFaultDelayMs() : 0;
 
-    if (evaluated.variant_key === 'variant_a_spec_matrix') {
-      latencyMs = 278;
-      headline =
-        'Deterministic Workload Spec Match: Growth Cluster + Local Environment Document Evaluation achieves 1.8ms p99 at 40k req/s.';
-      matrix = [
-        { tier: 'Starter', throughput: '5k req/s', edge_eval_p99: '4.1ms', fit_score: '42%' },
-        {
-          tier: 'Growth Cluster (Recommended)',
-          throughput: '45k req/s',
-          edge_eval_p99: '1.8ms',
-          fit_score: '98%',
-        },
-        { tier: 'Enterprise Dedicated', throughput: '250k req/s', edge_eval_p99: '0.9ms', fit_score: '91%' },
-      ];
-    } else if (evaluated.variant_key === 'variant_b_aggressive_upsell') {
-      latencyMs = params.simulateLatencySpike ? 1390 : 580;
-      headline =
-        'Deep Upsell Reasoner: We strongly recommend upgrading to Dedicated Multi-Region Enterprise ($1,499/mo) + Custom Tamper-Proof Audit Add-On.';
-      matrix = [
-        {
-          tier: 'Enterprise Multi-Region Upsell',
-          throughput: '250k req/s',
-          edge_eval_p99: '0.9ms',
-          fit_score: '74%',
-        },
-      ];
+    let answer: string | null = null;
+    let status: AiConciergeExecutionResponse['status'] = 'ANSWERED';
+    let error: string | null = null;
+    let modelName = this.model.model;
+    let outputTokens: number | null = null;
+
+    if (faultDelay > 0) await sleep(Math.min(faultDelay, this.timeoutMs));
+    const remaining = this.timeoutMs - elapsed();
+    if (remaining <= 0) {
+      status = 'TIMEOUT';
+      error = `No answer within ${this.timeoutMs} ms.`;
+    } else {
+      try {
+        const reply = await this.model.complete({
+          system: strategy.system,
+          user: question,
+          maxTokens: strategy.maxTokens,
+          timeoutMs: remaining,
+        });
+        answer = reply.text;
+        modelName = reply.model;
+        outputTokens = reply.output_tokens;
+      } catch (err) {
+        status = err instanceof ModelCallError && err.kind === 'timeout' ? 'TIMEOUT' : 'ERROR';
+        error = status === 'TIMEOUT' ? `No answer within ${this.timeoutMs} ms.` : err instanceof Error ? err.message : String(err);
+      }
     }
-
-    if (params.simulateLatencySpike) {
-      latencyMs = 1420;
-    }
-
-    const slaBreached = latencyMs > 850;
+    const latencyMs = elapsed();
     const tracked: string[] = [];
+    if (status !== 'ANSWERED') {
+      // Worth seeing on the console: these are real failures, and they move a guardrail.
+      console.warn(`[concierge] ${evaluated.variant_key} ${status} after ${latencyMs} ms: ${error}`);
+    }
 
     this.client.trackEvent('response_latency_ms', {
       identityId: params.identityId,
@@ -313,7 +383,8 @@ export class CommerceExecutionService {
     });
     tracked.push(`response_latency_ms (val=${latencyMs}ms)`);
 
-    if (slaBreached) {
+    const converted = status === 'ANSWERED' && Boolean(params.convertRecommendation);
+    if (status !== 'ANSWERED') {
       this.client.trackEvent('concierge_timeout_or_error', {
         identityId: params.identityId,
         traits,
@@ -321,7 +392,7 @@ export class CommerceExecutionService {
         featureName: 'exp_ai_concierge_strategy',
       });
       tracked.push('concierge_timeout_or_error (val=1)');
-    } else if (params.convertRecommendation) {
+    } else if (converted) {
       this.client.trackEvent('concierge_assisted_conversion', {
         identityId: params.identityId,
         traits,
@@ -335,15 +406,30 @@ export class CommerceExecutionService {
       request_id: `REQ-${++this.orderSeq}`,
       identity_id: params.identityId,
       evaluated_flag: evaluated,
-      model_tier: modelTier,
-      strategy_executed: strategy,
+      strategy_executed: strategyKey,
+      question,
+      answer,
+      status,
+      error,
+      model: modelName,
+      provider: this.model.provider,
       measured_latency_ms: latencyMs,
-      sla_breached: slaBreached,
-      recommendation_headline: headline,
-      spec_matrix: matrix,
-      converted: Boolean(params.convertRecommendation && !slaBreached),
+      fault_delay_ms: faultDelay,
+      output_tokens: outputTokens,
+      sla_breached: latencyMs > CONCIERGE_SLA_MS,
+      converted,
       tracked_events: tracked,
       executed_at: new Date().toISOString(),
     };
+  }
+
+  /** Records that a buyer acted on an answer they already received. */
+  public recordConciergeConversion(identityId: string, traits: Record<string, string | number | boolean> = {}): void {
+    this.client.trackEvent('concierge_assisted_conversion', {
+      identityId,
+      traits,
+      value: 1,
+      featureName: 'exp_ai_concierge_strategy',
+    });
   }
 }
