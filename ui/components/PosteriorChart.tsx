@@ -1,5 +1,7 @@
 import React from 'react';
 import { VariantMetricStats } from '../../src/flagsmith/types';
+import { SERIES, SERIES_TEXT } from '../diagrams';
+import { Hollow } from '../kit';
 
 interface PosteriorChartProps {
   stats: VariantMetricStats[];
@@ -8,200 +10,102 @@ interface PosteriorChartProps {
   direction: 'INCREASE' | 'DECREASE';
 }
 
-const VARIANT_PALETTE: Record<
-  number,
-  { stroke: string; fill: string; badge: string; text: string }
-> = {
-  0: {
-    stroke: '#94a3b8',
-    fill: 'rgba(148, 163, 184, 0.16)',
-    badge: 'bg-slate-800 text-slate-300 border-slate-700',
-    text: 'text-slate-300',
-  },
-  1: {
-    stroke: '#6366f1',
-    fill: 'rgba(99, 102, 241, 0.22)',
-    badge: 'bg-indigo-950/80 text-indigo-300 border-indigo-700/60',
-    text: 'text-indigo-300',
-  },
-  2: {
-    stroke: '#10b981',
-    fill: 'rgba(16, 185, 129, 0.18)',
-    badge: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60',
-    text: 'text-emerald-300',
-  },
-};
+const withUnit = (value: number, unit: string, digits = 1) =>
+  unit === '$' ? `$${value.toFixed(digits)}` : unit === '%' ? `${value.toFixed(digits)}%` : `${value.toFixed(digits)} ${unit}`;
 
-export const PosteriorChart: React.FC<PosteriorChartProps> = ({
-  stats,
-  unit,
-  controlKey,
-  direction,
-}) => {
-  const validStats = stats.filter((s) => s.posterior_curve && s.posterior_curve.length > 1);
-  if (validStats.length === 0) {
+/**
+ * Flagr's live read drawn as a posterior for each arm: where the true value probably lies given
+ * the events sent so far. Outlined, not filled solid, because it is an estimate.
+ */
+export const PosteriorChart: React.FC<PosteriorChartProps> = ({ stats, unit, controlKey, direction }) => {
+  const valid = stats.filter((s) => s.posterior_curve && s.posterior_curve.length > 1 && s.exposures > 0);
+  if (valid.length === 0) {
     return (
-      <div className="h-52 flex items-center justify-center text-xs text-slate-500 border border-slate-800/80 rounded-xl bg-slate-950/50">
-        Awaiting Flagsmith exposure events...
+      <div className="flex h-44 items-center justify-center border border-dashed border-rule text-sm text-ink-3">
+        No exposures yet. Send some visitors to draw the live read.
       </div>
     );
   }
 
-  const allX = validStats.flatMap((s) => s.posterior_curve.map((pt) => pt.x));
-  const minX = Math.min(...allX);
-  const maxX = Math.max(...allX);
-  const spanX = Math.max(0.5, maxX - minX);
-  const padMinX = Math.max(0, minX - spanX * 0.08);
-  const padMaxX = maxX + spanX * 0.08;
-  const totalSpan = Math.max(0.5, padMaxX - padMinX);
+  const xs = valid.flatMap((s) => s.posterior_curve.map((pt) => pt.x));
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const pad = Math.max(0.5, maxX - minX) * 0.06;
+  const x0 = Math.max(0, minX - pad);
+  const x1 = maxX + pad;
+  const span = Math.max(0.5, x1 - x0);
 
   const width = 760;
-  const height = 210;
-  const padLeft = 36;
-  const padRight = 24;
-  const padTop = 22;
-  const padBottom = 34;
-  const plotW = width - padLeft - padRight;
-  const plotH = height - padTop - padBottom;
-
-  const toSvgX = (x: number) => padLeft + ((x - padMinX) / totalSpan) * plotW;
-  const toSvgY = (y: number) => padTop + plotH - Math.min(1, Math.max(0, y)) * plotH;
-
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => padMinX + t * totalSpan);
+  const height = 200;
+  const left = 8;
+  const right = 8;
+  const top = 14;
+  const bottom = 30;
+  const plotW = width - left - right;
+  const plotH = height - top - bottom;
+  const sx = (x: number) => left + ((x - x0) / span) * plotW;
+  const sy = (y: number) => top + plotH - Math.min(1, Math.max(0, y)) * plotH;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => x0 + t * span);
 
   return (
-    <div className="bg-[#0B0F17] border border-slate-800/90 rounded-xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-            Bayesian Posterior Probability Density
-          </span>
-          <p className="text-[11px] text-slate-400">
-            Live Monte Carlo conjugate posteriors (4,500 draws/arm) from Flagsmith{' '}
-            <code className="text-indigo-300">trackEvent()</code> stream ({direction === 'INCREASE' ? 'Higher is better' : 'Lower is better'})
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {validStats.map((st, idx) => {
-            const palette = VARIANT_PALETTE[idx] || VARIANT_PALETTE[1];
-            const isCtrl = st.variant_key === controlKey;
-            return (
-              <div
-                key={st.variant_key}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium ${palette.badge}`}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full inline-block"
-                  style={{ backgroundColor: palette.stroke }}
-                />
-                <span>{st.variant_key}</span>
-                <span className="font-mono font-bold">
-                  {unit === '$' ? `$${st.observed_rate_or_mean}` : `${st.observed_rate_or_mean}${unit}`}
-                </span>
-                {!isCtrl && (
-                  <span className="text-[10px] opacity-80">
-                    ({st.chance_to_beat_control_pct}% win)
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+    <figure>
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
+          <Hollow className="text-ink" /> Live read: where each arm&rsquo;s true value probably lies (
+          {direction === 'INCREASE' ? 'higher is better' : 'lower is better'})
+        </span>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {stats.map((st, i) => (
+            <span key={st.variant_key} className={`inline-flex items-center gap-1.5 font-mono text-xs ${SERIES_TEXT[i] ?? 'text-ink'}`}>
+              <span className="inline-block h-0.5 w-4 bg-current" />
+              {st.variant_key === controlKey ? 'control' : st.variant_key}
+            </span>
+          ))}
+        </span>
+      </figcaption>
 
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-48 overflow-visible select-none"
-      >
-        {/* Grid lines */}
-        {[0.25, 0.5, 0.75, 1].map((gy) => {
-          const yPos = toSvgY(gy);
-          return (
-            <line
-              key={gy}
-              x1={padLeft}
-              y1={yPos}
-              x2={width - padRight}
-              y2={yPos}
-              stroke="#1e293b"
-              strokeDasharray="3 3"
-              strokeWidth={1}
-            />
-          );
-        })}
-
-        {/* Baseline axis */}
-        <line
-          x1={padLeft}
-          y1={padTop + plotH}
-          x2={width - padRight}
-          y2={padTop + plotH}
-          stroke="#334155"
-          strokeWidth={1.5}
-        />
-
-        {/* X Axis Ticks */}
-        {ticks.map((tVal, i) => {
-          const tx = toSvgX(tVal);
-          return (
-            <g key={i}>
-              <line
-                x1={tx}
-                y1={padTop + plotH}
-                x2={tx}
-                y2={padTop + plotH + 5}
-                stroke="#475569"
-              />
-              <text
-                x={tx}
-                y={padTop + plotH + 18}
-                textAnchor="middle"
-                fill="#94a3b8"
-                fontSize="10"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                {unit === '$' ? `$${tVal.toFixed(1)}` : `${tVal.toFixed(1)}${unit}`}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Posterior Density Curves */}
-        {validStats.map((st, idx) => {
-          const palette = VARIANT_PALETTE[idx] || VARIANT_PALETTE[1];
-          const pts = st.posterior_curve;
-          const lineCoords = pts.map((pt) => `${toSvgX(pt.x).toFixed(1)},${toSvgY(pt.y).toFixed(1)}`);
-          const firstX = toSvgX(pts[0].x).toFixed(1);
-          const lastX = toSvgX(pts[pts.length - 1].x).toFixed(1);
-          const baseY = (padTop + plotH).toFixed(1);
-          const areaPath = `M ${firstX},${baseY} L ${lineCoords.join(' L ')} L ${lastX},${baseY} Z`;
-          const strokePath = `M ${lineCoords.join(' L ')}`;
-          const meanX = toSvgX(st.observed_rate_or_mean);
-
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 w-full select-none" role="img" aria-label="Posterior density for each arm">
+        {[0.5, 1].map((g) => (
+          <line key={g} x1={left} x2={width - right} y1={sy(g)} y2={sy(g)} stroke="rgb(var(--rule))" strokeDasharray="2 4" />
+        ))}
+        {stats.map((st, i) => {
+          if (!valid.includes(st)) return null;
+          const colour = SERIES[i] ?? SERIES[1];
+          const pts = st.posterior_curve.map((pt) => `${sx(pt.x).toFixed(1)},${sy(pt.y).toFixed(1)}`);
+          const base = (top + plotH).toFixed(1);
+          const mean = sx(st.observed_rate_or_mean);
           return (
             <g key={st.variant_key}>
-              <path d={areaPath} fill={palette.fill} />
               <path
-                d={strokePath}
-                fill="none"
-                stroke={palette.stroke}
-                strokeWidth={2.4}
-                strokeLinecap="round"
+                d={`M${sx(st.posterior_curve[0].x).toFixed(1)},${base}L${pts.join('L')}L${sx(
+                  st.posterior_curve[st.posterior_curve.length - 1].x
+                ).toFixed(1)},${base}Z`}
+                fill={colour}
+                fillOpacity={0.08}
               />
-              {/* Mean vertical marker */}
-              <line
-                x1={meanX}
-                y1={padTop + 4}
-                x2={meanX}
-                y2={padTop + plotH}
-                stroke={palette.stroke}
-                strokeWidth={1.5}
-                strokeDasharray="4 2"
-              />
+              <path d={`M${pts.join('L')}`} fill="none" stroke={colour} strokeWidth={1.75} strokeLinejoin="round" />
+              <line x1={mean} x2={mean} y1={top} y2={top + plotH} stroke={colour} strokeWidth={1} strokeDasharray="3 3" />
+              <circle cx={mean} cy={top + plotH} r={3.5} fill="rgb(var(--surface))" stroke={colour} strokeWidth={1.75} />
             </g>
           );
         })}
+        <line x1={left} x2={width - right} y1={top + plotH} y2={top + plotH} stroke="rgb(var(--ink))" strokeWidth={1} />
+        {ticks.map((t, i) => (
+          <g key={i}>
+            <line x1={sx(t)} x2={sx(t)} y1={top + plotH} y2={top + plotH + 5} stroke="rgb(var(--ink))" />
+            <text
+              x={sx(t)}
+              y={top + plotH + 19}
+              textAnchor={i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}
+              fill="rgb(var(--ink-3))"
+              fontSize="11"
+              fontFamily='"IBM Plex Mono", ui-monospace, monospace'
+            >
+              {withUnit(t, unit)}
+            </text>
+          </g>
+        ))}
       </svg>
-    </div>
+    </figure>
   );
 };
