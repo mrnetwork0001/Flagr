@@ -1,34 +1,63 @@
-# Toggle Wars: The Flagsmith Experimentation Hackathon — Submission Packet (`Flagr`)
+# Flagr: submission packet
 
-## Project Title
-**Flagr — Autonomous Head-to-Head Product & AI Experimentation Arena, Bayesian War Room & Flagsmith CLI v2 Autopilot**
+Toggle Wars: The Flagsmith Experimentation Hackathon (WeMakeDevs × Flagsmith).
+Submissions close **29 November, 8:00 PM IST**. Late entries are not accepted.
 
-## Primary Track
-**Track 01: Test Something Real (\$2,000 Cash)**  
-*(With built-in cross-track capabilities for Track 02: AI Agents & Feature Flags, Track 03: Open-Source Flagsmith, and Track 04: Flagsmith CLI v2 Agent Skills)*
+## Before you submit
 
-## Tagline (One Line)
-Put 3 live multivariate product & AI agent experiences head-to-head using Flagsmith Experimentation, compute real-time Bayesian posterior curves and Sample Ratio Mismatch ($\chi^2$) diagnostics from `flagsmith.trackEvent()` telemetry, autonomously isolate regressing variants via Flagsmith Kill-Switches, and govern 100% winner rollouts through a deterministic Human Change-Request Gate and Flagsmith CLI v2 Agent Skill.
+- [ ] Public GitHub repository, with this README at its root
+- [ ] Demo video recorded and its link added at the top of [README.md](README.md)
+- [ ] Every team member registered on the hackathon page with a WeMakeDevs account
+- [ ] Tracks chosen on the submission form (the README's "Where to look, by track" covers all four)
 
----
+## One line
 
-## How Flagsmith Is Central (Would Stop Working Without Flagsmith)
-1. **Multivariate Feature Flags + Remote Config Payloads (`src/flagsmith/defaultEnvironment.ts`):** Drives 3 live application surfaces (`exp_checkout_architecture`, `exp_pricing_packaging_engine`, `exp_ai_concierge_strategy`) with 8 distinct UI/agent variants and remote configuration JSON payloads.
-2. **Deterministic Identity Hash Bucketing & Segment Overrides (`src/flagsmith/flagsmithClient.ts`):** Evaluates Flagsmith Segment Rules (`enterprise_high_seat_segment`, `vip_fast_track_checkout_segment`) against identity traits (`plan_tier`, `seat_count`, `vip_fast_track`, `geo_region`, `device_type`) before falling back to deterministic SHA-256 `(feature_id, identity_id)` percentage buckets.
-3. **All 4 Flagsmith Experimentation Metric Aggregations (`flagsmith.trackEvent`):** Tracks real user outcomes across `OCCURRENCE` (`checkout_completed`, `plan_upgrade_completed`, `concierge_assisted_conversion`, `checkout_error_triggered`), `MEAN` (`order_revenue_usd`, `acv_committed_usd`, `response_latency_ms`), `SUM` (`order_revenue_usd`), and `COUNT` (`checkout_steps_interacted`).
-4. **Flagsmith CLI v2 & Agent Skill (`skills/flagsmith-experiment-ops/SKILL.md` & `src/flagsmith/cliRunner.ts`):** Implements `flagsmith flag list/enable/disable`, `flagsmith evaluate <feature> --identity <id> --trait <k=v> --js --test`, `flagsmith environment document`, and `flagsmith api ... --method PATCH`.
+A guardrail sentinel and human sign-off layer for Flagsmith Experimentation: an agent can stop
+your experiment, only a human can ship it.
 
----
+## How Flagsmith is central
 
-## 🎬 3-Minute Demo Video Script
+Flagr does not start without a Flagsmith instance.
 
-- **0:00 – 0:30 | The Problem & Live Storefront ("Test Something Real"):**  
-  Open `http://localhost:4020` and switch to **Tab 2: Live Storefront & Variant Playground**. Show how switching between Flagsmith Identity Personas (e.g., *Alex Rivera* on Growth vs *Elena Rostova* on Enterprise 40 Seats vs *Marcus Vance* VIP Repeat Buyer) triggers real Flagsmith Segment Overrides (`enterprise_high_seat_segment`, `vip_fast_track_checkout_segment`) and deterministic hash bucketing across the 3 live experiments (`exp_checkout_architecture`, `exp_pricing_packaging_engine`, `exp_ai_concierge_strategy`). Click **Complete Purchase** and **Commit Annual Plan Upgrade** to fire live `flagsmith.trackEvent()` calls.
-- **0:30 – 1:25 | Head-to-Head Bayesian Posterior War Room:**  
-  Switch to **Tab 1: Bayesian Experimentation War Room**. Point out the live SVG **Bayesian Posterior Probability Density** curves, 95% Credible Intervals, Sample Ratio Mismatch (SRM) Chi-Square health badge ($p > 0.05$), and Segment Cohort breakdown. Click through the metric pills (`OCCURRENCE`, `MEAN`, `SUM`, `COUNT`, `GUARDRAIL`). Click **`+180 Cohort Visitors`** to simulate a wave of visitor sessions and watch `variant_a_ai_drawer` surpass the **95% Chance to Beat Control** threshold, causing `@flagr-autopilot` to draft Change Request **`CR-2041`**.
-- **1:25 – 2:10 | Chaos Guardrail Breach & Autonomous Flagsmith Kill-Switch:**  
-  Click **`Inject Variant B SLA Breach (Kill-Switch)`**. Show `variant_b_aggressive_upsell` on `exp_ai_concierge_strategy` spiking past the `850ms` response latency guardrail. Watch `@flagr-sentinel` immediately execute an autonomous Flagsmith 0% Kill-Switch (`AUTO_EXECUTED_GUARDRAIL`), isolating `variant_b_aggressive_upsell` to `0%` traffic and redistributing traffic to healthy variants.
-- **2:10 – 2:40 | Adversarial Rogue-Agent Block & Deterministic Human Rollout:**  
-  In the Governance panel on pending Change Request `CR-2041`, click **`Test Rogue AI Self-Approval (@flagr-autopilot)`**. Show the deterministic **`REJECTED_AGENT_SELF_APPROVAL`** security block refusing to let an AI agent promote its own 100% production change. Then click **`Approve as @operator-maya (100% Production Rollout)`** and watch `variant_a_ai_drawer` promote to `100%` traffic.
-- **2:40 – 3:00 | Flagsmith CLI v2 Agent Skill & Verification Suite:**  
-  Open **Tab 3: Flagsmith CLI v2 Skill & Environment Document Inspector**, run `flagsmith evaluate exp_checkout_architecture --identity usr_vip_fast_919 --trait vip_fast_track=true` and `flagsmith eval --js`, and flash `npm test` passing all 8 end-to-end verification suites.
+1. **Flags and remote config.** Three multivariate flags; each arm's configuration is the flag or
+   variant value in Flagsmith.
+2. **Assignment and exposure.** `getExperimentFlag()` from `@flagsmith/nodejs`. Flagsmith picks the
+   arm and records the exposure.
+3. **Conversions.** `trackEvent()` to the Flagsmith events API. Ten Flagsmith metrics across
+   occurrence, mean, sum and count, with guardrails as "should not increase".
+4. **Experiments and results.** Created, started, read and ended through the Flagsmith CLI v2.
+   Flagsmith's own results decide whether a rollout may be approved.
+5. **Self-hosted open source.** Runs on open-source Flagsmith in Docker with Experimentation on.
+6. **Agent Skill.** A complete experiment workflow for coding agents, on the Flagsmith CLI.
+
+## Demo video script (about three minutes)
+
+The judging criteria ask the video to show the problem, what was built and how Flagsmith fits in.
+Start a new round first ("New round" in the console) so every experiment is fresh.
+
+| Time | Show | Say |
+| --- | --- | --- |
+| 0:00 | The Flagsmith dashboard at `localhost:8000`: the three experiments, running | "Flagsmith runs the experiment. It refreshes results at most every five minutes, and it leaves open who is allowed to act on them." |
+| 0:20 | Storefront. Switch visitors; point at "In the experiment. Flagsmith served" and the arm. Press "Pay". Then ask the concierge a question. | "Each visitor is a Flagsmith identity. The arm and its config come back from the SDK, and the purchase goes to Flagsmith as an event. The concierge is a live model: the flag picks the prompt, and the time you just watched is the latency Flagsmith receives." |
+| 0:50 | Experiments. Click "Send 180 visitors" twice (about 25 seconds each; cut the wait). | "Simulated buyers, real Flagsmith assignment, real model calls for the ones who ask the concierge. The hollow marks are Flagr's live read; they move with every visitor." |
+| 1:10 | The results table and the sign-off slip. Read the quoted reasoning on the slip. | "The autopilot is a model. It was shown every metric, decided the evidence was enough, and drafted this rollout in its own words. Then it spent Flagsmith's refresh to check it. The solid mark, Flagsmith's number, is the one that counts." |
+| 1:35 | Under the slip, click "as the agent", then "as a human, no token". | "Refused, twice. An agent can draft; it cannot ship." |
+| 1:55 | Click "Approve with the operator token". Show the experiment completed in the Flagsmith dashboard. | "With the token and Flagsmith's agreement, Flagr runs this exact CLI command. Flagsmith now serves the winner to everyone." |
+| 2:20 | Click "Inject a fault" (about 40 seconds; cut the wait). Show `flagr_concierge_fault` on in the Flagsmith dashboard while it runs. | "This turns a real flag on in Flagsmith. The upsell agent now waits seven seconds before each model call, so its answers genuinely time out. The sentinel sees the timeout rate pass its limit and ends that experiment on control. Stopping is the one thing an agent may do alone." |
+| 2:40 | Flagsmith CLI: "Flags in this environment", then "A write (refused here)". Then a terminal: `sh skills/flagsmith-experiment-ops/scripts/fsx.sh results <id>`. | "The same CLI drives the Agent Skill: a whole experiment in thirteen commands and about fifteen hundred bytes of output." |
+
+## Numbers you can quote
+
+All from runs on this machine against Flagsmith 2.295.2, CLI 2.0.0, `@flagsmith/nodejs` 9.5.0.
+
+- 180 visitors across three experiments, 60 of them asking the concierge: about 25 seconds, 420 exposures, around 800 events.
+- Measured mean response time per concierge arm in one run: 1.9 s (two-sentence answer), 4.1 s (plan comparison), 4.0 s (step-by-step upsell).
+- Fault test, one run: 60 real model calls in 37 seconds; the upsell arm's timeout rate went from 0% to 25.4% against a 4.5% limit and the sentinel ended the experiment on control.
+- Autopilot's model (claude-sonnet-5.5 on 0G Compute) took 2.4 to 6.5 seconds per decision in the background.
+- Exposure counts per arm identical in Flagr's ledger and Flagsmith's results (55, 59, 66).
+- First run, checkout drawer: Flagr's live read 98.7%, Flagsmith 93.7%. After 180 more visitors
+  Flagsmith gave 99.3%.
+- Sentinel stop and operator rollout each completed in under 200 ms of CLI time.
+- Skill demo run: 13 commands, 1,464 bytes of output for the whole job, 659 tokens as counted by the model.
+- Seven measured agent runs: 880 to 5,303 tokens of command output with the skill, 14,795 to 19,159 with raw CLI calls.
+- 75 automated tests, 7 of them against the real instance. `npm audit` reports no advisories.
