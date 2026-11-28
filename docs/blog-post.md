@@ -1,62 +1,74 @@
-# Building an Autonomous Bayesian Experimentation Arena & Human-Gated Kill-Switch Autopilot with Flagsmith
+# An agent can stop your experiment. Only a human can ship it.
 
-*How we paired Flagsmith Multivariate Feature Flags, `flagsmith.trackEvent()`, Conjugate Bayesian Monte Carlo Posteriors, and a Token-Efficient Flagsmith CLI v2 Agent Skill to build **Flagr** for Toggle Wars.*
+*What we learned building Flagr, a guardrail and sign-off layer on top of Flagsmith
+Experimentation, for the Toggle Wars hackathon.*
 
----
+## The question
 
-## 1. Why Feature Flags Need Autonomous Defense + Human-Gated Rollouts
+Flagsmith Experimentation gives you the hard parts of an A/B test: it assigns variants, records
+exposures, joins them to your conversion events and reports Bayesian results. The Flagsmith CLI v2
+then makes all of that scriptable, which means a coding agent can drive it.
 
-Most engineering teams treat feature flags and A/B tests as two separate worlds:
-1. Developers wrap new code in a boolean flag (`if (flagsmith.hasFeature('new_checkout'))`).
-2. Product managers wait two weeks for a BI dashboard refresh to see whether conversion went up or down.
-3. Meanwhile, if a new variant silently degrades p95 latency or spikes payment validation errors at 2:00 AM, no one notices until customer support tickets flood in.
+That raises a question the tooling does not answer for you: once an agent can operate your
+experiments, what should it be allowed to do alone?
 
-With the arrival of **Flagsmith Native Experimentation**, **Flagsmith CLI v2**, and **AI Coding Agents**, we wanted to answer a fundamental architectural question:
+Our answer is that the two directions are not equal. Sending everyone back to control is always
+safe. Sending everyone to a new variant is not. So in Flagr an agent may do the first by itself and
+may only propose the second.
 
-> *How do you let AI agents autonomously monitor multivariate experiments, isolate regressing variants in milliseconds, and prepare 100% winner rollouts—without ever giving an AI agent unchecked permission to mutate 100% of production traffic on its own?*
+## What we built
 
-That question led us to build **Flagr**.
+Flagr sits beside a real Flagsmith instance (we used the open-source build, self-hosted in Docker).
+A small storefront has three experiments running on it: a checkout redesign, a pricing page and an
+AI concierge. Each arm's configuration is the flag value in Flagsmith, so the app renders whatever
+Flagsmith returns.
 
----
+Around that, three parts:
 
-## 2. Three Real Multivariate Experiments Running Head-to-Head
+- **A sentinel.** It watches guardrail metrics such as response latency and error rate. When a
+  variant breaches one, it ends the Flagsmith experiment on control. Near the limit a model
+  decides whether to stop early; past it, the stop does not wait for anyone's opinion.
+- **An autopilot.** When a variant looks like a winner, a model reads every metric and decides
+  whether to draft a change request containing the exact CLI command that would roll it out. It
+  changes nothing.
 
-Rather than building a toy demo that toggles a button color, Flagr runs **three live multivariate feature-flagged product surfaces** backed by real backend execution pipelines (`/api/commerce/checkout`, `/api/commerce/pricing-quote`, `/api/commerce/ai-concierge`):
+The concierge is the experiment we trust most, because nothing in it is scripted: each arm is a
+different prompt to a live model, and the guardrail is the time the call actually took. To show
+the sentinel a real regression we added a second flag whose value is a delay; while it is on, one
+arm waits before every call and its answers time out for real.
+- **An approval gate.** The command runs only if the approver holds an operator token, is not a
+  known agent identity, and Flagsmith's own results agree.
 
-1. **`exp_checkout_architecture` (34% / 33% / 33% + VIP Segment Override):**
-   - **Control (`control_three_step`):** Classic 3-step sequential shipping $\rightarrow$ billing $\rightarrow$ review form.
-   - **Variant A (`variant_a_ai_drawer`):** Single-pass Express Slide-Over Drawer with 1-tap identity autofill and a 12% AI Smart-Bundle discount (`dynamic_bundle_discount_pct: 12`).
-   - **Variant B (`variant_b_one_click_trust`):** 1-Click cryptographic wallet checkout with live peer cohort social proof and a 99.99% SLA warranty badge.
-   - **Flagsmith Segment Rule:** Identities matching `vip_fast_track == true` bypass the default percentage split via `vip_fast_track_checkout_segment`.
+## Two things that surprised us
 
-2. **`exp_pricing_packaging_engine` (50% / 50% + Enterprise Seat Segment Override):**
-   - **Control (`control_tier_cards`):** Static Starter (\$49), Growth (\$149), and Enterprise (\$499) cards.
-   - **Variant A (`variant_usage_slider`):** Interactive Usage-Anchored ROI Calculator that computes estimated engineering hours saved and annual contract value (`acv_committed_usd`).
-   - **Flagsmith Segment Rule:** `enterprise_high_seat_segment` routes identities with `plan_tier == "enterprise"` AND `seat_count >= 25` directly to the Usage-Anchored ROI Calculator.
+**Our first version did not use Flagsmith at all.** It had a class named after the Flagsmith client
+that did its own bucketing, and a "CLI" that parsed command strings. It demoed well and proved
+nothing. Wiring in the official SDK and CLI surfaced things an imitation never could: results that
+refresh on a five-minute budget, and a control arm that reports a different evaluation reason from
+the other arms, which quietly broke our first sample-ratio check.
 
-3. **`exp_ai_concierge_strategy` (34% / 33% / 33% + Hard Latency Guardrail):**
-   - Puts Baseline Generic RAG (`control_generic_rag`) against a deterministic Spec-Matrix Architect Agent (`variant_a_spec_matrix`) and a Heavy Multi-Step Upsell Reasoner (`variant_b_aggressive_upsell`), monitored against a hard `response_latency_ms <= 850ms` guardrail.
+**Two honest statistical reads can disagree.** Flagsmith recomputes results at most once every five
+minutes, so Flagr keeps its own live estimate of the same events in between. On our first run, at
+about 60 identities per arm, our Beta-Binomial estimate gave a variant a 98.7% chance to beat
+control. Flagsmith, which uses a normal approximation on relative lift, gave 93.7%. Neither is
+wrong; they are different methods on a small sample. But it settled a design question: the live
+read may draft a change and may trigger a stop, and only Flagsmith's number may confirm a rollout.
+After another 180 visitors Flagsmith said 99.3% and the gate opened.
 
----
+## The skill
 
-## 3. Inside the Bayesian Posterior & Sample Ratio Mismatch ($\chi^2$) Engine
+We also packaged the workflow as an Agent Skill for the Flagsmith CLI. The lesson there was about
+output, not instructions. An experiment's detail and results are each over a kilobyte of JSON, and
+the environment document is close to ten. A helper script that filters each call with the CLI's
+built-in `--jq` brought a whole experiment, from creating the flag to rolling out the winner, down
+to 13 commands and 1,464 bytes of output, which the model counts as 659 tokens. One unfiltered
+environment document is 6,602. The same script refuses to start or ship without a named
+human, and refuses to ship when Flagsmith's results do not clear the bar.
 
-Every exposure and `flagsmith.trackEvent(metricName, { value })` call streams into Flagr's statistical engine (`src/bayesian/bayesianEngine.ts`), supporting all four Flagsmith Metric aggregations:
-- **`OCCURRENCE`:** Binary conversion per unique exposed identity, modeled with an exact **Beta-Binomial Conjugate Posterior** $\theta_i \sim \text{Beta}(1 + k_i, 1 + n_i - k_i)$.
-- **`MEAN` & `SUM`:** Continuous revenue and latency metrics (`order_revenue_usd`, `acv_committed_usd`, `response_latency_ms`), modeled via online variance accumulation and normal posterior sampling.
-- **`COUNT`:** Micro-step interaction count per exposed identity (`checkout_steps_interacted`).
+## What it is not
 
-Using a seeded deterministic Marsaglia-Tsang Gamma/Beta Monte Carlo sampler ($4,500$ draws per variant arm), Flagr computes:
-- **Chance to Beat Control (%)** & **Chance to Beat All (%)**
-- **Expected Relative Lift (%)** & **Expected Loss**
-- **95% Bayesian Credible Intervals** & **33-point Gaussian KDE Posterior Density Curves**
-- **Sample Ratio Mismatch (SRM) Pearson $\chi^2$ Test:** Continuously verifies that observed hash-bucketed traffic matches Flagsmith's configured multivariate weights ($p < 0.005$ blocks promotion).
+The buyers in the demo are simulated, though their assignments and events are real Flagsmith
+data and the concierge answers they receive are real model calls. The operator token is a shared secret on one machine, not single sign-on. And Experimentation
+is in beta, so the details here are specific to Flagsmith 2.295.
 
----
-
-## 4. Asymmetric AI Governance: Autonomous Defense, Human-Gated Promotion
-
-Flagr introduces an asymmetric governance model (`src/governance/changeRequestGate.ts`):
-- **Autonomous Defensive Kill-Switch (`@flagr-sentinel`):** When `variant_b_aggressive_upsell` spikes above the `850ms` latency SLA guardrail, `@flagr-sentinel` immediately zeroes out `variant_b_aggressive_upsell` (`0%` allocation) and redistributes traffic across healthy variants.
-- **Human-Gated Offensive Rollout (`@flagr-autopilot`):** When `variant_a_ai_drawer` reaches $\ge 95\%$ Bayesian Chance to Beat Control with clean SRM, `@flagr-autopilot` drafts Change Request `CR-2041` containing the exact Flagsmith CLI v2 promotion command.
-- **Deterministic Rogue-Agent Block:** Any attempt by an AI agent (`@flagr-autopilot`, `claude-code`, `codex`) to approve `CR-2041` is deterministically rejected with `HTTP 403 REJECTED_AGENT_SELF_APPROVAL`. Only a verified human operator (`@operator-maya`) can sign off on 100% production promotion.
+The code, the skill and a one-command local setup are in the repository.
