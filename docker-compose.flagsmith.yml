@@ -1,43 +1,84 @@
-version: '3.8'
+# Self-hosted open-source Flagsmith with Experimentation, for Flagr.
+#
+# This mirrors Flagsmith's own docker-compose.yml
+# (https://github.com/Flagsmith/flagsmith/blob/main/docker-compose.yml) with two changes:
+# ports are bound to 127.0.0.1 only, and the Compose project is named so it does not
+# collide with other stacks on the machine.
+#
+#   npm run flagsmith:up         # start it
+#   npm run flagsmith:bootstrap  # create the project, flags, metrics and experiments
+#   npm run flagsmith:down       # stop it (add -v by hand to delete the data)
+#
+# The secrets below are local-playground defaults. Do not expose this stack on a network.
 
-# ==============================================================================
-# Flagr x Open-Source Flagsmith Self-Hosted Stack (Track 03 + Track 01)
-# Spin up self-hosted open-source Flagsmith alongside Flagr:
-#   docker compose -f docker-compose.flagsmith.yml up -d
-# ==============================================================================
+name: flagr-flagsmith
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  FLAGSMITH_DOMAIN: localhost:8000
+  DJANGO_SECRET_KEY: flagr-local-playground-secret
+  WAREHOUSE_CREDENTIALS_SECRET: flagr-local-playground-secret
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  # Stores SDK experiment events in the Postgres database above ("Flagsmith database"
+  # warehouse). Meant for evaluation, which is exactly what this is.
+  EXPERIMENTATION_ENABLED: 'true'
+
+volumes:
+  pgdata:
 
 services:
   postgres:
-    image: postgres:15-alpine
-    container_name: flagr_flagsmith_postgres
+    image: postgres:15.5-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: flagr_toggle_wars_password
+      POSTGRES_PASSWORD: password
       POSTGRES_DB: flagsmith
-      POSTGRES_USER: postgres
-    ports:
-      - '5439:5432'
     volumes:
-      - flagsmith_pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d flagsmith']
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
 
-  flagsmith:
-    image: flagsmith/flagsmith:latest
-    container_name: flagr_open_source_flagsmith
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    command:
+      - migrate
     environment:
-      DATABASE_URL: postgresql://postgres:flagr_toggle_wars_password@postgres:5432/flagsmith
-      USE_POSTGRES_FOR_ANALYTICS: 'true'
-      ENVIRONMENT: local
-      DJANGO_ALLOWED_HOSTS: '*'
-      ALLOW_ADMIN_INITIATED_PASSWORD_RESET: 'true'
-    ports:
-      - '8000:8000'
+      <<: *flagsmith-env
+    healthcheck:
+      disable: true
     depends_on:
       postgres:
         condition: service_healthy
 
-volumes:
-  flagsmith_pgdata:
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command:
+      - serve
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - 127.0.0.1:8000:8000
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  # Runs the background jobs, including the ones that compute experiment results.
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command: run-task-processor
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - 127.0.0.1:8001:8000
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
