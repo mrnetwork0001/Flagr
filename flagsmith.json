@@ -1,32 +1,7 @@
 {
-  "version": 2,
-  "organization": {
-    "id": 2048,
-    "name": "NetLayerLabs"
-  },
-  "project": {
-    "id": 4096,
-    "name": "flagr-toggle-wars-arena"
-  },
-  "default_environment": {
-    "name": "Production",
-    "api_key": "ser.flagr_prod_env_2026_toggle_wars",
-    "client_side_id": "flagr_env_prod_2026_toggle_wars"
-  },
-  "environments": [
-    {
-      "name": "Production",
-      "api_key": "ser.flagr_prod_env_2026_toggle_wars",
-      "client_side_id": "flagr_env_prod_2026_toggle_wars"
-    },
-    {
-      "name": "Staging",
-      "api_key": "ser.flagr_staging_env_2026_toggle_wars",
-      "client_side_id": "flagr_env_staging_2026_toggle_wars"
-    }
-  ],
-  "cli": {
-    "local_evaluation_document": ".flagr-state/flagsmith-environment-document.json",
-    "mcp_server": "https://mcp.flagsmith.com"
-  }
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 1,
+  "organisation": 1,
+  "environment": "WKaLr4opUq3tR2dQnck7C9",
+  "apiUrl": "http://localhost:8000"
 }

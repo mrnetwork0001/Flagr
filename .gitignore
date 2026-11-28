@@ -1,6 +1,15 @@
 node_modules/
 dist/
+
+# Local state: the ledger of events Flagr sent to Flagsmith
 .flagr-state/
+
+# Local Flagsmith credentials and the operator token (written by npm run flagsmith:bootstrap)
+.flagsmith-local/
+
+# Written by `flagsmith init` for your own instance: it holds that instance's project id and environment key
+flagsmith.json
+
 .env
 .DS_Store
 *.log
