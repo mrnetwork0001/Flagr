@@ -2,6 +2,14 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { Landing } from './Landing';
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/400-italic.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import './index.css';
 
 export const APP_PATH = '/app';
@@ -25,7 +33,11 @@ export function navigate(path: string) {
 
 function Root() {
   const pathname = usePathname();
-  const [initialTab, setInitialTab] = useState<'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL'>('WAR_ROOM');
+  // /app?tab=storefront and /app?tab=cli open the war room on that tab, so a tab can be linked to.
+  const [initialTab, setInitialTab] = useState<'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL'>(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return tab === 'storefront' ? 'STOREFRONT' : tab === 'cli' ? 'CLI_TERMINAL' : 'WAR_ROOM';
+  });
 
   const isApp = pathname === APP_PATH || pathname.startsWith(`${APP_PATH}/`);
   if (isApp) {
