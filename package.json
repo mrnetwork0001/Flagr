@@ -1,23 +1,31 @@
 {
   "name": "flagr-flagsmith",
   "version": "1.0.0",
-  "description": "Flagr — Autonomous Head-to-Head Product & AI Experimentation Arena, Bayesian War Room, and Flagsmith CLI v2 Autopilot",
+  "description": "Flagr: a guardrail sentinel and human sign-off layer for Flagsmith Experimentation",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "tsx src/index.ts",
+    "dev": "npm run build:ui && tsx src/index.ts",
     "start": "node dist/server/index.js",
     "build": "npm run build:server && npm run build:ui",
     "build:server": "tsc -p tsconfig.server.json",
     "build:ui": "vite build",
     "ui:dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "flagsmith:up": "docker compose -f docker-compose.flagsmith.yml up -d",
+    "flagsmith:down": "docker compose -f docker-compose.flagsmith.yml down",
+    "flagsmith:bootstrap": "tsx scripts/bootstrap-flagsmith.ts",
     "flagsmith:cli": "tsx scripts/flagsmith-cli.ts",
     "simulate:cohort": "tsx scripts/simulate-cohort.ts"
   },
   "dependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -36,6 +44,6 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.12"
   }
 }
