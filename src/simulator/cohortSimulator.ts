@@ -1,10 +1,43 @@
-import { FlagsmithEngineClient } from '../flagsmith/flagsmithClient.js';
+import { ExperimentBackend } from '../flagsmith/flagsmithClient.js';
+import type { CommerceExecutionService } from '../services/commerceService.js';
 
+type Traits = Record<string, string | number | boolean>;
+
+/**
+ * Simulated visitors. The hackathon allows simulated traffic, and this is where it comes from.
+ *
+ * Only the visitors' behaviour is simulated (how likely each arm is to convert and how much they
+ * spend). Which arm a visitor gets is decided by Flagsmith: every visitor is a real identity
+ * evaluated through the Flagsmith SDK, and every conversion is a real event sent to Flagsmith.
+ *
+ * The AI concierge is not simulated. A visitor who opens it asks one of the questions below, a
+ * real model answers through the storefront's own code path, and the latency Flagsmith receives
+ * is the time that call took.
+ */
+const QUESTIONS = [
+  'Which plan fits a team of 12 engineers that needs an uptime guarantee?',
+  'We are 4 people today and expect to be 30 within a year. Where should we start?',
+  'What does the Enterprise plan cost per year, and what do the add-ons add to it?',
+  'Is the edge cache pack worth it for a team of 9?',
+  'We need the cheapest option for a 6 person team. What is it?',
+  'Our team has 40 engineers. Which plan and add-ons do you suggest?',
+];
 export class PersonaCohortSimulator {
-  private sessionCounter = 1000;
+  private sessionCounter = 0;
   private prngState = 20261128;
+  /** Makes identities unique across server restarts and experiment rounds. */
+  private readonly runTag = Date.now().toString(36);
 
-  constructor(private readonly client: FlagsmithEngineClient) {}
+  /**
+   * @param commerce The storefront service. Needed for the AI concierge, which is only exercised
+   *                 when a model is configured.
+   */
+  constructor(
+    private readonly backend: ExperimentBackend,
+    private readonly commerce: CommerceExecutionService | null = null,
+    private readonly concurrency = 8,
+    private readonly conciergeConcurrency = 12
+  ) {}
 
   private nextRand(): number {
     let t = (this.prngState += 0x6d2b79f5);
@@ -13,137 +46,97 @@ export class PersonaCohortSimulator {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
+  private isRunning(featureName: string): boolean {
+    return this.backend.getExperimentByFeature(featureName)?.status === 'RUNNING';
+  }
+
   /**
-   * Simulates `count` realistic user sessions evaluating all 3 multivariate experiments
-   * and firing real `flagsmith.trackEvent()` calls based on variant behavioral parameters.
+   * Sends `count` simulated visitors through every running experiment (or only `targetFeature`),
+   * then flushes the SDK's event buffer so Flagsmith has everything.
    */
-  public runCohortBatch(
+  public async runCohortBatch(
     count = 150,
-    options: { targetFeature?: string; injectGuardrailAnomaly?: boolean } = {}
-  ): {
-    sessionsProcessed: number;
-    exposuresRecorded: number;
-    eventsTracked: number;
-  } {
-    const startExposures = this.client.getExposures().length;
-    const startEvents = this.client.getTrackedEvents().length;
+    options: { targetFeature?: string; everyoneAsksConcierge?: boolean } = {}
+  ): Promise<{ sessionsProcessed: number; exposuresRecorded: number; eventsTracked: number; conciergeCalls: number }> {
+    const startExposures = this.backend.getExposures().length;
+    const startEvents = this.backend.getTrackedEvents().length;
+
+    const wants = (feature: string) =>
+      (!options.targetFeature || options.targetFeature === feature) && this.isRunning(feature);
+    const runCheckout = wants('exp_checkout_architecture');
+    const runPricing = wants('exp_pricing_packaging_engine');
+    const runConcierge = wants('exp_ai_concierge_strategy') && Boolean(this.commerce?.conciergeAvailable);
+
+    // Model calls take seconds, so they run beside the visits with their own limit.
+    const conciergeQueue: Array<() => Promise<void>> = [];
 
     const tiers = ['starter', 'growth', 'enterprise'] as const;
     const regions = ['NA', 'EU', 'APAC'] as const;
     const devices = ['desktop', 'mobile'] as const;
 
-    for (let i = 0; i < count; i++) {
-      this.sessionCounter++;
-      const tier = tiers[this.sessionCounter % 3];
-      const region = regions[(this.sessionCounter * 7) % 3];
-      const device = devices[(this.sessionCounter * 13) % 2 === 0 ? 0 : 1];
-      const seatCount = tier === 'enterprise' ? 10 + (this.sessionCounter % 20) : tier === 'growth' ? 8 : 2;
-      const identityId = `usr_${tier.slice(0, 3)}_${region.toLowerCase()}_${this.sessionCounter}`;
-
-      const traits: Record<string, string | number | boolean> = {
+    const visit = async (): Promise<void> => {
+      const n = ++this.sessionCounter;
+      const tier = tiers[n % 3];
+      const region = regions[(n * 7) % 3];
+      const device = devices[(n * 13) % 2 === 0 ? 0 : 1];
+      const seatCount = tier === 'enterprise' ? 10 + (n % 20) : tier === 'growth' ? 8 : 2;
+      const identityId = `sim_${this.runTag}_${tier.slice(0, 3)}_${region.toLowerCase()}_${n}`;
+      const traits: Traits = {
         plan_tier: tier,
         geo_region: region,
         device_type: device,
         seat_count: seatCount,
-        vip_fast_track: false,
       };
 
-      // -----------------------------------------------------------------------
-      // Experiment 1: exp_checkout_architecture
-      // -----------------------------------------------------------------------
-      if (!options.targetFeature || options.targetFeature === 'exp_checkout_architecture') {
-        const evalCheckout = this.client.evaluateFlag(
-          'exp_checkout_architecture',
-          identityId,
-          traits,
-          { recordExposure: true }
-        );
-
-        // Behavioral conversion probabilities & AOV by variant
+      if (runCheckout) {
+        const flag = await this.backend.evaluateFlag('exp_checkout_architecture', identityId, traits);
         let convProb = 0.21;
         let baseAov = 118;
         let stepsCount = 3;
         let errorProb = 0.006;
-
-        if (evalCheckout.variant_key === 'variant_a_ai_drawer') {
-          convProb = 0.385; // Strong winning variant
+        if (flag.variant_key === 'variant_a_ai_drawer') {
+          convProb = 0.385;
           baseAov = 168;
           stepsCount = 5;
           errorProb = 0.004;
-        } else if (evalCheckout.variant_key === 'variant_b_one_click_trust') {
+        } else if (flag.variant_key === 'variant_b_one_click_trust') {
           convProb = 0.275;
           baseAov = 136;
           stepsCount = 4;
           errorProb = 0.007;
         }
 
-        // Track micro-step interactions (COUNT aggregation)
-        for (let s = 0; s < stepsCount; s++) {
-          if (this.nextRand() < 0.72) {
-            this.client.trackEvent('checkout_steps_interacted', {
-              identityId,
-              traits,
-              value: 1,
-              featureName: 'exp_checkout_architecture',
-            });
-          }
-        }
+        const track = (event: string, value: number) =>
+          this.backend.trackEvent(event, { identityId, traits, value, featureName: 'exp_checkout_architecture' });
 
-        // Check guardrail payment error
+        for (let s = 0; s < stepsCount; s++) {
+          if (this.nextRand() < 0.72) track('checkout_steps_interacted', 1);
+        }
         if (this.nextRand() < errorProb) {
-          this.client.trackEvent('checkout_error_triggered', {
-            identityId,
-            traits,
-            value: 1,
-            featureName: 'exp_checkout_architecture',
-          });
+          track('checkout_error_triggered', 1);
         } else if (this.nextRand() < convProb) {
           const jitter = (this.nextRand() - 0.5) * 36;
-          const orderValue = Number(Math.max(49, baseAov + jitter).toFixed(2));
-          this.client.trackEvent('checkout_completed', {
-            identityId,
-            traits,
-            value: 1,
-            featureName: 'exp_checkout_architecture',
-          });
-          this.client.trackEvent('order_revenue_usd', {
-            identityId,
-            traits,
-            value: orderValue,
-            featureName: 'exp_checkout_architecture',
-          });
+          track('checkout_completed', 1);
+          track('order_revenue_usd', Number(Math.max(49, baseAov + jitter).toFixed(2)));
         }
       }
 
-      // -----------------------------------------------------------------------
-      // Experiment 2: exp_pricing_packaging_engine
-      // -----------------------------------------------------------------------
-      if (!options.targetFeature || options.targetFeature === 'exp_pricing_packaging_engine') {
-        const evalPricing = this.client.evaluateFlag(
-          'exp_pricing_packaging_engine',
-          identityId,
-          traits,
-          { recordExposure: true }
-        );
-
-        let upgradeProb = 0.18;
-        let baseAcv = 1788;
-        if (evalPricing.variant_key === 'variant_usage_slider') {
-          upgradeProb = 0.335; // Winning variant
-          baseAcv = 2490;
-        }
-
+      if (runPricing) {
+        const flag = await this.backend.evaluateFlag('exp_pricing_packaging_engine', identityId, traits);
+        const isSlider = flag.variant_key === 'variant_usage_slider';
+        const upgradeProb = isSlider ? 0.335 : 0.18;
+        const baseAcv = isSlider ? 2490 : 1788;
         if (this.nextRand() < upgradeProb) {
           const acv = Number(
             (baseAcv * (tier === 'enterprise' ? 1.8 : 1.0) + (this.nextRand() - 0.5) * 320).toFixed(2)
           );
-          this.client.trackEvent('plan_upgrade_completed', {
+          this.backend.trackEvent('plan_upgrade_completed', {
             identityId,
             traits,
             value: 1,
             featureName: 'exp_pricing_packaging_engine',
           });
-          this.client.trackEvent('acv_committed_usd', {
+          this.backend.trackEvent('acv_committed_usd', {
             identityId,
             traits,
             value: acv,
@@ -152,125 +145,83 @@ export class PersonaCohortSimulator {
         }
       }
 
-      // -----------------------------------------------------------------------
-      // Experiment 3: exp_ai_concierge_strategy
-      // -----------------------------------------------------------------------
-      if (!options.targetFeature || options.targetFeature === 'exp_ai_concierge_strategy') {
-        const evalConcierge = this.client.evaluateFlag(
-          'exp_ai_concierge_strategy',
-          identityId,
-          traits,
-          { recordExposure: true }
-        );
-
-        let convProb = 0.22;
-        let latencyMs = 315 + (this.nextRand() - 0.5) * 55;
-        let errProb = 0.005;
-
-        if (evalConcierge.variant_key === 'variant_a_spec_matrix') {
-          convProb = 0.395; // Strong winning variant with low latency
-          latencyMs = 280 + (this.nextRand() - 0.5) * 45;
-          errProb = 0.004;
-        } else if (evalConcierge.variant_key === 'variant_b_aggressive_upsell') {
-          convProb = 0.25;
-          latencyMs = options.injectGuardrailAnomaly
-            ? 1180 + this.nextRand() * 240 // Breaches 850ms guardrail!
-            : 540 + (this.nextRand() - 0.5) * 90;
-          errProb = options.injectGuardrailAnomaly ? 0.14 : 0.009;
-        }
-
-        this.client.trackEvent('response_latency_ms', {
-          identityId,
-          traits,
-          value: Number(latencyMs.toFixed(0)),
-          featureName: 'exp_ai_concierge_strategy',
+      // About one visitor in three opens the concierge; in a fault test, all of them do.
+      if (runConcierge && (options.everyoneAsksConcierge || n % 3 === 0)) {
+        // Whether this visitor would act on a good answer is simulated behaviour; whether they
+        // get one, and how long it takes, is not.
+        const peek = await this.backend.evaluateFlag('exp_ai_concierge_strategy', identityId, traits, {
+          recordExposure: false,
         });
-
-        if (this.nextRand() < errProb) {
-          this.client.trackEvent('concierge_timeout_or_error', {
-            identityId,
-            traits,
-            value: 1,
-            featureName: 'exp_ai_concierge_strategy',
-          });
-        } else if (this.nextRand() < convProb) {
-          this.client.trackEvent('concierge_assisted_conversion', {
-            identityId,
-            traits,
-            value: 1,
-            featureName: 'exp_ai_concierge_strategy',
-          });
-        }
+        const convProb =
+          peek.variant_key === 'variant_a_spec_matrix' ? 0.395 : peek.variant_key === 'variant_b_aggressive_upsell' ? 0.25 : 0.22;
+        const wouldConvert = this.nextRand() < convProb;
+        const query = QUESTIONS[n % QUESTIONS.length];
+        conciergeQueue.push(async () => {
+          await this.commerce!
+            .executeAiConcierge({ identityId, traits, query, convertRecommendation: wouldConvert })
+            .catch(() => undefined);
+        });
       }
-    }
+    };
+
+    let started = 0;
+    const worker = async (): Promise<void> => {
+      while (started < count) {
+        started++;
+        await visit();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(this.concurrency, count) }, worker));
+
+    let next = 0;
+    const conciergeWorker = async (): Promise<void> => {
+      while (next < conciergeQueue.length) await conciergeQueue[next++]();
+    };
+    await Promise.all(Array.from({ length: Math.min(this.conciergeConcurrency, conciergeQueue.length) }, conciergeWorker));
+    await this.backend.flushEvents();
 
     return {
       sessionsProcessed: count,
-      exposuresRecorded: this.client.getExposures().length - startExposures,
-      eventsTracked: this.client.getTrackedEvents().length - startEvents,
+      conciergeCalls: conciergeQueue.length,
+      exposuresRecorded: this.backend.getExposures().length - startExposures,
+      eventsTracked: this.backend.getTrackedEvents().length - startEvents,
     };
   }
 
   /**
-   * Injects a realistic latency + error regression specifically on `variant_b_aggressive_upsell`
-   * in `exp_ai_concierge_strategy` so `@flagr-sentinel` triggers an emergency Flagsmith Kill-Switch.
+   * A real regression, controlled by a flag: turns `flagr_concierge_fault` on in Flagsmith, sends
+   * a wave of visitors who all ask the concierge, then turns the flag off again. While it is on,
+   * the upsell agent waits before every model call, so the visitors Flagsmith assigns to
+   * `variant_b_aggressive_upsell` get slow answers and timeouts that are measured, not invented.
    */
-  public injectVariantBGuardrailBreach(sessions = 45): {
+  public async injectVariantBGuardrailBreach(sessions = 60): Promise<{
     sessionsInjected: number;
+    conciergeCalls: number;
     targetVariant: string;
     featureName: string;
-  } {
-    let injected = 0;
-    let attempts = 0;
-    while (injected < sessions && attempts < sessions * 8) {
-      attempts++;
-      this.sessionCounter++;
-      const identityId = `usr_chaos_probe_${this.sessionCounter}`;
-      const traits = {
-        plan_tier: 'growth',
-        geo_region: 'NA',
-        device_type: 'desktop',
-      };
-
-      // Check which bucket this identity falls into before recording exposure
-      const preview = this.client.evaluateFlag(
-        'exp_ai_concierge_strategy',
-        identityId,
-        traits,
-        { recordExposure: false }
-      );
-      if (preview.variant_key !== 'variant_b_aggressive_upsell') continue;
-
-      // Record exposure and degraded latency/timeout telemetry
-      this.client.evaluateFlag('exp_ai_concierge_strategy', identityId, traits, {
-        recordExposure: true,
-      });
-      this.client.trackEvent('response_latency_ms', {
-        identityId,
-        traits,
-        value: Number((1240 + this.nextRand() * 290).toFixed(0)),
-        featureName: 'exp_ai_concierge_strategy',
-      });
-      if (this.nextRand() < 0.22) {
-        this.client.trackEvent('concierge_timeout_or_error', {
-          identityId,
-          traits,
-          value: 1,
-          featureName: 'exp_ai_concierge_strategy',
-        });
-      }
-      injected++;
+    faultFlag: { enabled_exit_code: number; disabled_exit_code: number };
+  }> {
+    if (!this.commerce?.conciergeAvailable) {
+      throw new Error('The fault test needs the AI concierge, which needs OG_COMPUTE_API_KEY in .env.');
     }
-
+    const on = await this.backend.setConciergeFault(true);
+    if (on.exit_code !== 0) throw new Error(`Could not turn the fault flag on: ${on.stderr || on.stdout}`);
+    let stats;
+    let off;
+    try {
+      stats = await this.runCohortBatch(sessions, {
+        targetFeature: 'exp_ai_concierge_strategy',
+        everyoneAsksConcierge: true,
+      });
+    } finally {
+      off = await this.backend.setConciergeFault(false);
+    }
     return {
-      sessionsInjected: injected,
+      sessionsInjected: stats.sessionsProcessed,
+      conciergeCalls: stats.conciergeCalls,
       targetVariant: 'variant_b_aggressive_upsell',
       featureName: 'exp_ai_concierge_strategy',
+      faultFlag: { enabled_exit_code: on.exit_code, disabled_exit_code: off.exit_code },
     };
-  }
-
-  public reset(): void {
-    this.sessionCounter = 1000;
-    this.prngState = 20261128;
   }
 }
