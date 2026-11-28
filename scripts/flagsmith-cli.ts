@@ -1,17 +1,23 @@
-import { FlagsmithEngineClient } from '../src/flagsmith/flagsmithClient.js';
-import { FlagsmithCLIRunner } from '../src/flagsmith/cliRunner.js';
+/**
+ * `npm run flagsmith:cli -- <args>` runs the real Flagsmith CLI with this project's local
+ * credentials loaded (from `.flagsmith-local/flagsmith.env`, written by the bootstrap).
+ * It is a convenience wrapper only: `source .flagsmith-local/flagsmith.env && flagsmith <args>`
+ * does the same thing.
+ */
+import { spawn } from 'node:child_process';
+import { FLAGSMITH_BIN, buildCliEnv } from '../src/flagsmith/cli.js';
 
-const client = new FlagsmithEngineClient();
-const runner = new FlagsmithCLIRunner(client);
+const env = buildCliEnv();
+// The wrapper is for people at a terminal, so leave prompts on.
+delete env.FLAGSMITH_NO_INPUT;
 
-const args = process.argv.slice(2);
-const cmd = args.length > 0 ? `flagsmith ${args.join(' ')}` : 'flagsmith --help';
-
-const result = runner.executeCommand(cmd);
-if (result.stdout) {
-  process.stdout.write(result.stdout + '\n');
-}
-if (result.stderr) {
-  process.stderr.write(result.stderr + '\n');
-}
-process.exit(result.exit_code);
+const child = spawn(FLAGSMITH_BIN, process.argv.slice(2), { stdio: 'inherit', env });
+child.on('error', (err) => {
+  process.stderr.write(
+    (err as NodeJS.ErrnoException).code === 'ENOENT'
+      ? 'The Flagsmith CLI is not installed. Install v2: brew install Flagsmith/tap/flagsmith\n'
+      : `${err.message}\n`
+  );
+  process.exit(127);
+});
+child.on('exit', (code) => process.exit(code ?? 1));
