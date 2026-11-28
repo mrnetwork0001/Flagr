@@ -1,17 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Flagr — Flagsmith Multivariate Experimentation Arena & Bayesian War Room</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+    <meta
+      name="description"
+      content="Flagr is a guardrail sentinel and human sign-off layer for Flagsmith Experimentation. An agent can stop your experiment. Only a human can ship it."
     />
+    <title>Flagr: guardrails and sign-off for Flagsmith Experimentation</title>
+    <script>
+      // Apply the theme before first paint: ?theme=light|dark in the URL, else the saved choice,
+      // else the system setting.
+      try {
+        var asked = new URLSearchParams(location.search).get('theme');
+        var saved = localStorage.getItem('flagr.theme');
+        var theme = asked === 'light' || asked === 'dark' ? asked : saved;
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#07090E] text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <body>
     <div id="root"></div>
     <script type="module" src="/ui/main.tsx"></script>
   </body>
