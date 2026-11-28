@@ -1,47 +1,94 @@
+import { OgComputeClient, loadDotEnv } from './ai/ogCompute.js';
+import { AgentAdvisor } from './governance/agentAdvisor.js';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
-import { FlagsmithEngineClient } from './flagsmith/flagsmithClient.js';
+import { FlagsmithGateway } from './flagsmith/flagsmithClient.js';
 import { FlagsmithCLIRunner } from './flagsmith/cliRunner.js';
-import { FlagsmithUpstreamBridge } from './flagsmith/liveUpstreamBridge.js';
+import { provisionCatalog } from './flagsmith/provision.js';
 import { BayesianExperimentEngine } from './bayesian/bayesianEngine.js';
 import { ChangeRequestGovernanceGate } from './governance/changeRequestGate.js';
 import { PersonaCohortSimulator } from './simulator/cohortSimulator.js';
 import { CommerceExecutionService } from './services/commerceService.js';
+import { OfficialExperimentResults } from './flagsmith/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export function createFlagrServer() {
-  const client = new FlagsmithEngineClient();
-  const upstreamBridge = new FlagsmithUpstreamBridge(client);
-  const bayesian = new BayesianExperimentEngine();
-  const governance = new ChangeRequestGovernanceGate(client, bayesian);
-  const cliRunner = new FlagsmithCLIRunner(client);
-  const simulator = new PersonaCohortSimulator(client);
-  const commerceService = new CommerceExecutionService(client);
+type Traits = Record<string, string | number | boolean>;
 
-  // Seed initial baseline traffic (105 sessions) so judges immediately see real curves & metrics
-  simulator.runCohortBatch(105);
+/**
+ * The operator token is what separates "a human at this machine" from "anything that can reach
+ * the API". It is generated once, kept in the git-ignored `.flagsmith-local/` folder with owner-only
+ * permissions, and printed on the server console. It is a shared secret, not single sign-on.
+ */
+function loadOrCreateOperatorToken(): string {
+  const file = path.resolve(process.cwd(), '.flagsmith-local/operator-token');
+  try {
+    const existing = fs.readFileSync(file, 'utf8').trim();
+    if (existing) return existing;
+  } catch {
+    // not created yet
+  }
+  const token = crypto.randomBytes(9).toString('base64url');
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, `${token}\n`, { mode: 0o600 });
+  } catch {
+    // Read-only checkout: the token still works for this run and is printed on the console.
+  }
+  return token;
+}
+
+export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
+  loadDotEnv();
+  // Flagr has nothing to run without Flagsmith: connect() throws if it cannot be reached.
+  const gateway = await FlagsmithGateway.connect();
+  const operatorToken = opts.operatorToken || process.env.FLAGR_OPERATOR_TOKEN || loadOrCreateOperatorToken();
+  const bayesian = new BayesianExperimentEngine();
+  // Models, through 0G Compute. The agents reason with OG_COMPUTE_MODEL; the concierge answers
+  // buyers with a faster one. Without a key both are absent and Flagr says so.
+  const agentModel = OgComputeClient.fromEnv();
+  const conciergeModel = OgComputeClient.fromEnv(process.env, process.env.OG_CONCIERGE_MODEL || 'claude-haiku-5.5');
+  const advisor = agentModel ? new AgentAdvisor(agentModel) : null;
+  const governance = new ChangeRequestGovernanceGate(gateway, bayesian, operatorToken, advisor);
+  const cliRunner = new FlagsmithCLIRunner();
+  const commerceService = new CommerceExecutionService(gateway, conciergeModel);
+  const simulator = new PersonaCohortSimulator(gateway, commerceService);
+
+  // Load whatever Flagsmith has already computed for each experiment (no recompute requested).
+  for (const exp of gateway.getExperiments()) {
+    await gateway.fetchOfficialResults(exp.feature_name).catch(() => undefined);
+  }
+  await gateway.isSentinelArmed();
 
   const buildSnapshot = () => {
-    const envDoc = client.getEnvironmentDocument();
-    const experiments = client.getExperiments();
-    const exposures = client.getExposures();
-    const events = client.getTrackedEvents();
-    const reports = experiments.map((exp) =>
-      bayesian.evaluateExperiment(exp, envDoc, exposures, events)
-    );
+    const exposures = gateway.getExposures();
+    const events = gateway.getTrackedEvents();
+    const official: Record<string, OfficialExperimentResults | null> = {};
+    for (const exp of gateway.getExperiments()) {
+      official[exp.feature_name] = gateway.getOfficialResults(exp.feature_name);
+    }
+    governance.refreshConfirmations();
 
     return {
-      upstream_status: upstreamBridge.getStatus(),
-      environment_document: envDoc,
-      experiments,
-      bayesian_reports: reports,
+      flagsmith: gateway.getStatus(),
+      // Who is thinking: the model behind the two agents and the one answering buyers.
+      agents: governance.describeAgents(),
+      concierge: conciergeModel
+        ? { available: true, provider: conciergeModel.provider, model: conciergeModel.model }
+        : { available: false, provider: null, model: null },
+      environment_document: gateway.getEnvironmentDocument(),
+      experiments: gateway.getExperiments(),
+      // Flagr's own read of the events it sent to Flagsmith, available between Flagsmith refreshes.
+      bayesian_reports: governance.buildReports(),
+      // Flagsmith's results, as last computed by Flagsmith.
+      official_results: official,
       change_requests: governance.getChangeRequests(),
-      audit_log: client.getAuditLog().slice(0, 60),
+      audit_log: gateway.getAuditLog().slice(0, 60),
       recent_exposures: exposures.slice(-30).reverse(),
       recent_tracked_events: events.slice(-40).reverse(),
       totals: {
@@ -53,27 +100,28 @@ export function createFlagrServer() {
     };
   };
 
-  // Run initial autopilot evaluation after seed
-  governance.evaluateAutopilotCycle();
-
   const clients = new Set<WebSocket>();
   const broadcastSnapshot = (eventTag = 'STATE_UPDATED') => {
-    const payload = JSON.stringify({
-      type: eventTag,
-      data: buildSnapshot(),
-    });
+    const payload = JSON.stringify({ type: eventTag, data: buildSnapshot() });
     for (const ws of clients) {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(payload);
-      }
+      if (ws.readyState === WebSocket.OPEN) ws.send(payload);
     }
   };
+
+  // A model's decision arrives in the background: let the gate act on it and tell the browsers.
+  advisor?.setOnVerdict(() => {
+    void governance
+      .evaluateAutopilotCycle()
+      .then(() => broadcastSnapshot('AGENT_DECIDED'))
+      .catch(() => undefined);
+  });
 
   const readJsonBody = (req: http.IncomingMessage): Promise<Record<string, unknown>> =>
     new Promise((resolve, reject) => {
       let body = '';
       req.on('data', (chunk) => {
         body += chunk;
+        if (body.length > 1_000_000) req.destroy(new Error('Request body too large'));
       });
       req.on('end', () => {
         if (!body) return resolve({});
@@ -87,77 +135,51 @@ export function createFlagrServer() {
     });
 
   const sendJson = (res: http.ServerResponse, status: number, payload: unknown) => {
-    res.writeHead(status, {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Environment-Key, Authorization',
-    });
+    res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(payload));
   };
 
-  const server = http.createServer(async (req, res) => {
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-Environment-Key, Authorization',
-      });
-      res.end();
-      return;
-    }
+  const asTraits = (value: unknown): Traits =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as Traits) : {};
 
+  // This server can end experiments, so a page on another site must not be able to drive it.
+  // Browsers attach Origin to cross-site requests; only local origins are accepted.
+  const isLocalOrigin = (origin: string | undefined): boolean => {
+    if (!origin) return true; // same-origin navigation, curl, server-side callers
+    try {
+      return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname);
+    } catch {
+      return false;
+    }
+  };
+
+  const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || '/', 'http://localhost');
     const pathname = urlObj.pathname;
 
+    if (req.method !== 'GET' && !isLocalOrigin(req.headers.origin)) {
+      sendJson(res, 403, { error: 'Cross-origin requests are not accepted.' });
+      return;
+    }
+
     try {
       // -----------------------------------------------------------------------
-      // 1. Flagsmith Edge v1 Protocol Compatible Endpoints
-      // -----------------------------------------------------------------------
-      if (req.method === 'GET' && pathname === '/api/v1/environment-document/') {
-        sendJson(res, 200, client.getEnvironmentDocument());
-        return;
-      }
-
-      if (req.method === 'GET' && pathname === '/api/v1/flags/') {
-        const flags = client.evaluateAllFlags('anonymous_edge_caller', {}, { recordExposure: false });
-        sendJson(res, 200, flags);
-        return;
-      }
-
-      if ((req.method === 'GET' || req.method === 'POST') && pathname === '/api/v1/identities/') {
-        const body = req.method === 'POST' ? await readJsonBody(req) : {};
-        const identifier =
-          String(body.identifier || urlObj.searchParams.get('identifier') || 'edge_identity');
-        const rawTraits = Array.isArray(body.traits) ? body.traits : [];
-        const traitsMap: Record<string, string | number | boolean> = {};
-        for (const t of rawTraits) {
-          if (t && typeof t === 'object' && 'trait_key' in t && 'trait_value' in t) {
-            traitsMap[String(t.trait_key)] = t.trait_value as string | number | boolean;
-          }
-        }
-        const flags = client.evaluateAllFlags(identifier, traitsMap, { recordExposure: true });
-        sendJson(res, 200, { identifier, traits: rawTraits, flags });
-        return;
-      }
-
-      // -----------------------------------------------------------------------
-      // 2. Real Feature-Flagged Commerce & AI Concierge Execution Endpoints
+      // 1. The storefront: real code paths behind Flagsmith experiment flags
       // -----------------------------------------------------------------------
       if (req.method === 'POST' && pathname === '/api/commerce/checkout') {
         const body = await readJsonBody(req);
-        const result = commerceService.executeCheckout({
+        const result = await commerceService.executeCheckout({
           identityId: String(body.identity_id || 'usr_checkout_live'),
-          traits: (body.traits as Record<string, string | number | boolean>) || {},
+          traits: asTraits(body.traits),
           includeAiBundle: body.include_ai_bundle !== false,
           simulatePaymentFault: Boolean(body.simulate_payment_fault),
         });
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('COMMERCE_CHECKOUT_EXECUTED');
         sendJson(res, 200, {
           execution: result,
-          newly_created_crs: autopilotResult.newlyCreatedCRs,
-          auto_executed_kill_switches: autopilotResult.autoExecutedKillSwitches,
+          newly_created_crs: cycle.newlyCreatedCRs,
+          auto_executed_kill_switches: cycle.autoExecutedKillSwitches,
           state: buildSnapshot(),
         });
         return;
@@ -165,107 +187,84 @@ export function createFlagrServer() {
 
       if (req.method === 'POST' && pathname === '/api/commerce/pricing-quote') {
         const body = await readJsonBody(req);
-        const result = commerceService.executePricingQuote({
+        const result = await commerceService.executePricingQuote({
           identityId: String(body.identity_id || 'usr_pricing_live'),
-          traits: (body.traits as Record<string, string | number | boolean>) || {},
+          traits: asTraits(body.traits),
           requestedSeats: body.requested_seats ? Number(body.requested_seats) : undefined,
           commitUpgrade: Boolean(body.commit_upgrade),
         });
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('COMMERCE_PRICING_EXECUTED');
-        sendJson(res, 200, {
-          execution: result,
-          newly_created_crs: autopilotResult.newlyCreatedCRs,
-          state: buildSnapshot(),
-        });
+        sendJson(res, 200, { execution: result, newly_created_crs: cycle.newlyCreatedCRs, state: buildSnapshot() });
         return;
       }
 
       if (req.method === 'POST' && pathname === '/api/commerce/ai-concierge') {
         const body = await readJsonBody(req);
-        const result = commerceService.executeAiConcierge({
+        const result = await commerceService.executeAiConcierge({
           identityId: String(body.identity_id || 'usr_concierge_live'),
-          traits: (body.traits as Record<string, string | number | boolean>) || {},
+          traits: asTraits(body.traits),
           query: body.query ? String(body.query) : undefined,
           convertRecommendation: Boolean(body.convert_recommendation),
-          simulateLatencySpike: Boolean(body.simulate_latency_spike),
         });
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('COMMERCE_CONCIERGE_EXECUTED');
         sendJson(res, 200, {
           execution: result,
-          newly_created_crs: autopilotResult.newlyCreatedCRs,
-          auto_executed_kill_switches: autopilotResult.autoExecutedKillSwitches,
+          newly_created_crs: cycle.newlyCreatedCRs,
+          auto_executed_kill_switches: cycle.autoExecutedKillSwitches,
           state: buildSnapshot(),
         });
         return;
       }
 
+      // The buyer acted on an answer they already have.
+      if (req.method === 'POST' && pathname === '/api/commerce/ai-concierge/convert') {
+        const body = await readJsonBody(req);
+        commerceService.recordConciergeConversion(String(body.identity_id || 'usr_concierge_live'), asTraits(body.traits));
+        const cycle = await governance.evaluateAutopilotCycle();
+        broadcastSnapshot('COMMERCE_CONCIERGE_CONVERTED');
+        sendJson(res, 200, { newly_created_crs: cycle.newlyCreatedCRs, state: buildSnapshot() });
+        return;
+      }
+
       // -----------------------------------------------------------------------
-      // 3. Flagr War Room, Upstream Connection & Storefront Endpoints
+      // 2. War room
       // -----------------------------------------------------------------------
       if (req.method === 'GET' && pathname === '/api/state') {
         sendJson(res, 200, buildSnapshot());
         return;
       }
 
-      if (req.method === 'POST' && pathname === '/api/flagsmith/connect') {
-        const body = await readJsonBody(req);
-        const status = await upstreamBridge.connectAndSync({
-          apiUrl: body.api_url ? String(body.api_url) : undefined,
-          environmentKey: body.environment_key ? String(body.environment_key) : undefined,
-        });
-        broadcastSnapshot('UPSTREAM_SYNCED');
-        sendJson(res, 200, {
-          upstream_status: status,
-          state: buildSnapshot(),
-        });
-        return;
-      }
-
       if (req.method === 'POST' && pathname === '/api/evaluate') {
         const body = await readJsonBody(req);
         const identityId = String(body.identity_id || 'visitor_interactive_01');
-        const traits = (body.traits as Record<string, string | number | boolean>) || {};
+        const traits = asTraits(body.traits);
         const recordExposure = body.record_exposure !== false;
-
-        const evaluatedFlags = client.evaluateAllFlags(identityId, traits, {
-          recordExposure,
-        });
+        const flags = await gateway.evaluateAllFlags(identityId, traits, { recordExposure });
         if (recordExposure) {
-          governance.evaluateAutopilotCycle();
+          await governance.evaluateAutopilotCycle();
           broadcastSnapshot('IDENTITY_EVALUATED');
         }
-        sendJson(res, 200, {
-          identity_id: identityId,
-          traits,
-          flags: evaluatedFlags,
-        });
+        sendJson(res, 200, { identity_id: identityId, traits, flags });
         return;
       }
 
       if (req.method === 'POST' && pathname === '/api/track') {
         const body = await readJsonBody(req);
-        const eventName = String(body.event_name || 'checkout_completed');
-        const identityId = String(body.identity_id || 'visitor_interactive_01');
-        const traits = (body.traits as Record<string, string | number | boolean>) || {};
-        const value = body.value !== undefined ? Number(body.value) : 1;
-        const featureName = body.feature_name ? String(body.feature_name) : undefined;
-
-        const recorded = client.trackEvent(eventName, {
-          identityId,
-          traits,
-          value,
-          featureName,
+        const recorded = gateway.trackEvent(String(body.event_name || 'checkout_completed'), {
+          identityId: String(body.identity_id || 'visitor_interactive_01'),
+          traits: asTraits(body.traits),
+          value: body.value !== undefined ? Number(body.value) : 1,
+          featureName: body.feature_name ? String(body.feature_name) : undefined,
           metadata: (body.metadata as Record<string, unknown>) || undefined,
         });
-
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('EVENT_TRACKED');
         sendJson(res, 200, {
           tracked_events: recorded,
-          newly_created_crs: autopilotResult.newlyCreatedCRs,
-          auto_executed_kill_switches: autopilotResult.autoExecutedKillSwitches,
+          newly_created_crs: cycle.newlyCreatedCRs,
+          auto_executed_kill_switches: cycle.autoExecutedKillSwitches,
           state: buildSnapshot(),
         });
         return;
@@ -273,17 +272,16 @@ export function createFlagrServer() {
 
       if (req.method === 'POST' && pathname === '/api/simulate/cohort') {
         const body = await readJsonBody(req);
-        const count = Math.min(500, Math.max(10, Number(body.count || 150)));
-        const targetFeature = body.target_feature ? String(body.target_feature) : undefined;
-
-        const simStats = simulator.runCohortBatch(count, { targetFeature });
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const count = Math.min(500, Math.max(10, Number(body.count || 180)));
+        const simStats = await simulator.runCohortBatch(count, {
+          targetFeature: body.target_feature ? String(body.target_feature) : undefined,
+        });
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('COHORT_SIMULATED');
-
         sendJson(res, 200, {
           simulation: simStats,
-          newly_created_crs: autopilotResult.newlyCreatedCRs,
-          auto_executed_kill_switches: autopilotResult.autoExecutedKillSwitches,
+          newly_created_crs: cycle.newlyCreatedCRs,
+          auto_executed_kill_switches: cycle.autoExecutedKillSwitches,
           state: buildSnapshot(),
         });
         return;
@@ -291,30 +289,48 @@ export function createFlagrServer() {
 
       if (req.method === 'POST' && pathname === '/api/simulate/chaos-guardrail') {
         const body = await readJsonBody(req);
-        const sessions = Math.min(120, Math.max(20, Number(body.sessions || 45)));
-        const chaosResult = simulator.injectVariantBGuardrailBreach(sessions);
-        const autopilotResult = governance.evaluateAutopilotCycle();
+        const sessions = Math.min(150, Math.max(30, Number(body.sessions || 60)));
+        const chaos = await simulator.injectVariantBGuardrailBreach(sessions);
+        const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('GUARDRAIL_BREACH_HANDLED');
-
         sendJson(res, 200, {
-          chaos: chaosResult,
-          auto_executed_kill_switches: autopilotResult.autoExecutedKillSwitches,
+          chaos,
+          auto_executed_kill_switches: cycle.autoExecutedKillSwitches,
           state: buildSnapshot(),
         });
         return;
       }
 
+      // Ask Flagsmith to recompute its results (it allows one refresh per five minutes).
+      if (req.method === 'POST' && pathname === '/api/flagsmith/refresh-results') {
+        const body = await readJsonBody(req);
+        const only = body.feature_name ? String(body.feature_name) : undefined;
+        const outcome: Record<string, { as_of: string | null; throttled_for_seconds: number | null }> = {};
+        for (const exp of gateway.getExperiments()) {
+          if (only && exp.feature_name !== only) continue;
+          const r = await gateway.fetchOfficialResults(exp.feature_name, { requestRecompute: true });
+          outcome[exp.feature_name] = {
+            as_of: r.results?.as_of ?? null,
+            throttled_for_seconds: r.throttled_for_seconds,
+          };
+        }
+        await gateway.refreshRuntime();
+        broadcastSnapshot('FLAGSMITH_RESULTS_REFRESHED');
+        sendJson(res, 200, { refreshed: outcome, state: buildSnapshot() });
+        return;
+      }
+
       if (req.method === 'POST' && pathname === '/api/governance/approve') {
         const body = await readJsonBody(req);
-        const crId = String(body.change_request_id || '');
-        const reviewerHandle = String(body.reviewer_handle || '@operator-maya');
-        const reviewerType =
-          body.reviewer_type === 'AI_AGENT' ? 'AI_AGENT' : 'HUMAN_OPERATOR';
-
-        const decision = governance.approveChangeRequest(crId, reviewerHandle, reviewerType);
+        const headerToken = req.headers['x-operator-token'];
+        const decision = await governance.approveChangeRequest(
+          String(body.change_request_id || ''),
+          String(body.reviewer_handle || ''),
+          body.reviewer_type === 'AI_AGENT' ? 'AI_AGENT' : 'HUMAN_OPERATOR',
+          typeof headerToken === 'string' ? headerToken : undefined
+        );
         broadcastSnapshot('GOVERNANCE_DECISION');
-
-        sendJson(res, decision.allowed ? 200 : 403, {
+        sendJson(res, decision.allowed ? 200 : decision.code === 'CR_NOT_FOUND' ? 404 : 403, {
           ...decision,
           state: buildSnapshot(),
         });
@@ -323,52 +339,46 @@ export function createFlagrServer() {
 
       if (req.method === 'POST' && pathname === '/api/cli/exec') {
         const body = await readJsonBody(req);
-        const command = String(body.command || 'flagsmith flag list');
-        const result = cliRunner.executeCommand(command);
-        broadcastSnapshot('CLI_EXECUTED');
-        sendJson(res, 200, {
-          result,
-          state: buildSnapshot(),
-        });
+        const result = await cliRunner.executeCommand(String(body.command || 'flagsmith flag list'));
+        sendJson(res, 200, { result, state: buildSnapshot() });
         return;
       }
 
+      // Start a new round: end every running experiment on control and start fresh ones.
       if (req.method === 'POST' && pathname === '/api/reset') {
-        client.resetToDefaultBaseline();
+        await gateway.flushEvents();
+        const provisioned = await provisionCatalog({ forceNew: true });
+        await gateway.refreshRuntime();
         governance.reset();
-        simulator.reset();
-        simulator.runCohortBatch(105);
-        governance.evaluateAutopilotCycle();
-        broadcastSnapshot('STATE_RESET');
-        sendJson(res, 200, {
-          status: 'reset_complete',
-          state: buildSnapshot(),
+        gateway.recordAudit({
+          actor: 'flagr-operator',
+          actor_type: 'FLAGSMITH_CLI',
+          action: 'NEW_EXPERIMENT_ROUND',
+          feature_name: '*',
+          details: `Started new Flagsmith experiments: ${provisioned.experiments
+            .map((e) => `${e.feature_name} -> experiment ${e.flagsmith_experiment_id}`)
+            .join(', ')}.`,
         });
+        broadcastSnapshot('STATE_RESET');
+        sendJson(res, 200, { status: 'new_round_started', provisioned, state: buildSnapshot() });
         return;
       }
 
       // -----------------------------------------------------------------------
-      // 4. Serve Built UI (dist/ui) if present (supports / and /app routes)
+      // 3. Built UI (dist/ui)
       // -----------------------------------------------------------------------
-      const distUiDir = path.resolve(__dirname, '../../dist/ui');
-      const altDistUiDir = path.resolve(process.cwd(), 'dist/ui');
-      const uiRoot = fs.existsSync(distUiDir) ? distUiDir : altDistUiDir;
+      if (req.method === 'GET' && !pathname.startsWith('/api/')) {
+        const distUiDir = path.resolve(__dirname, '../../dist/ui');
+        const altDistUiDir = path.resolve(process.cwd(), 'dist/ui');
+        const uiRoot = fs.existsSync(distUiDir) ? distUiDir : altDistUiDir;
 
-      if (fs.existsSync(uiRoot)) {
-        const requestedFile =
-          pathname === '/' || pathname === '/app' || pathname.startsWith('/app/')
-            ? path.join(uiRoot, 'index.html')
-            : path.join(uiRoot, pathname);
-        const safePath = requestedFile.startsWith(uiRoot)
-          ? requestedFile
-          : path.join(uiRoot, 'index.html');
-        const targetFile =
-          fs.existsSync(safePath) && fs.statSync(safePath).isFile()
-            ? safePath
-            : path.join(uiRoot, 'index.html');
-
-        if (fs.existsSync(targetFile)) {
-          const ext = path.extname(targetFile);
+        if (fs.existsSync(uiRoot)) {
+          const requested = path.resolve(uiRoot, `.${pathname}`);
+          const inside = requested === uiRoot || requested.startsWith(uiRoot + path.sep);
+          const target =
+            inside && fs.existsSync(requested) && fs.statSync(requested).isFile()
+              ? requested
+              : path.join(uiRoot, 'index.html');
           const mimeMap: Record<string, string> = {
             '.html': 'text/html; charset=utf-8',
             '.js': 'application/javascript; charset=utf-8',
@@ -377,72 +387,68 @@ export function createFlagrServer() {
             '.svg': 'image/svg+xml',
             '.png': 'image/png',
           };
-          res.writeHead(200, { 'Content-Type': mimeMap[ext] || 'text/plain' });
-          res.end(fs.readFileSync(targetFile));
+          res.writeHead(200, { 'Content-Type': mimeMap[path.extname(target)] || 'text/plain' });
+          res.end(fs.readFileSync(target));
           return;
         }
+        sendJson(res, 200, {
+          service: 'Flagr API',
+          note: 'UI not built yet. Run "npm run build" and reload.',
+          flagsmith: gateway.getStatus(),
+        });
+        return;
       }
 
-      sendJson(res, 200, {
-        service: 'Flagr — Flagsmith Experimentation Arena & Bayesian Autopilot API',
-        status: 'online',
-        endpoints: [
-          'GET /api/state',
-          'GET /api/v1/environment-document/',
-          'GET /api/v1/flags/',
-          'POST /api/v1/identities/',
-          'POST /api/flagsmith/connect',
-          'POST /api/commerce/checkout',
-          'POST /api/commerce/pricing-quote',
-          'POST /api/commerce/ai-concierge',
-          'POST /api/evaluate',
-          'POST /api/track',
-          'POST /api/simulate/cohort',
-          'POST /api/simulate/chaos-guardrail',
-          'POST /api/governance/approve',
-          'POST /api/cli/exec',
-        ],
-      });
+      sendJson(res, 404, { error: `No route for ${req.method} ${pathname}` });
     } catch (err) {
-      sendJson(res, 500, {
-        error: err instanceof Error ? err.message : String(err),
-      });
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
     }
   });
 
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    verifyClient: (info: { origin: string }) => isLocalOrigin(info.origin),
+  });
   wss.on('connection', (ws) => {
     clients.add(ws);
-    ws.send(
-      JSON.stringify({
-        type: 'INITIAL_STATE',
-        data: buildSnapshot(),
-      })
-    );
-    ws.on('close', () => {
-      clients.delete(ws);
-    });
+    ws.send(JSON.stringify({ type: 'INITIAL_STATE', data: buildSnapshot() }));
+    ws.on('close', () => clients.delete(ws));
   });
 
-  return {
-    server,
-    client,
-    upstreamBridge,
-    bayesian,
-    governance,
-    cliRunner,
-    simulator,
-    commerceService,
-  };
+  return { server, gateway, bayesian, governance, cliRunner, simulator, commerceService, operatorToken, agentModel, conciergeModel };
 }
 
-// Start server if invoked directly
+// Start the server when run directly
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
   const port = Number(process.env.PORT || 4020);
-  const { server } = createFlagrServer();
-  server.listen(port, () => {
-    console.log(
-      `[Flagr] Flagsmith Experimentation Arena & Bayesian War Room listening on http://localhost:${port}`
-    );
-  });
+  // Local only by default: this server can end experiments in Flagsmith.
+  const host = process.env.HOST || '127.0.0.1';
+  createFlagrServer()
+    .then(({ server, gateway, operatorToken, agentModel, conciergeModel }) => {
+      server.listen(port, host, () => {
+        const status = gateway.getStatus();
+        console.log(`[Flagr] War room: http://localhost:${port}`);
+        console.log(
+          `[Flagr] Flagsmith ${status.flagsmith_version ?? ''} at ${status.api_url} | project "${status.project.name}" | environment "${status.environment_name}" (${status.environment_key})`
+        );
+        console.log(
+          agentModel
+            ? `[Flagr] Agents: ${agentModel.model}; concierge: ${conciergeModel?.model} (${agentModel.provider})`
+            : '[Flagr] No OG_COMPUTE_API_KEY: the agents act on rules alone and the AI concierge is off.'
+        );
+        console.log(`[Flagr] Operator token (needed to approve a rollout): ${operatorToken}`);
+        console.log('[Flagr] The token is also saved in .flagsmith-local/operator-token');
+      });
+      const shutdown = () => {
+        gateway.close().finally(() => process.exit(0));
+      };
+      process.on('SIGINT', shutdown);
+      process.on('SIGTERM', shutdown);
+    })
+    .catch((err) => {
+      console.error(`[Flagr] Could not start: ${err instanceof Error ? err.message : String(err)}`);
+      console.error('[Flagr] Flagr needs a Flagsmith instance. Run "npm run flagsmith:up" then "npm run flagsmith:bootstrap".');
+      process.exit(1);
+    });
 }
