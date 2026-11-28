@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.flagr-state/
+.env
+.DS_Store
+*.log

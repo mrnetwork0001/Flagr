@@ -1,0 +1,43 @@
+version: '3.8'
+
+# ==============================================================================
+# Flagr x Open-Source Flagsmith Self-Hosted Stack (Track 03 + Track 01)
+# Spin up self-hosted open-source Flagsmith alongside Flagr:
+#   docker compose -f docker-compose.flagsmith.yml up -d
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: flagr_flagsmith_postgres
+    environment:
+      POSTGRES_PASSWORD: flagr_toggle_wars_password
+      POSTGRES_DB: flagsmith
+      POSTGRES_USER: postgres
+    ports:
+      - '5439:5432'
+    volumes:
+      - flagsmith_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d flagsmith']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  flagsmith:
+    image: flagsmith/flagsmith:latest
+    container_name: flagr_open_source_flagsmith
+    environment:
+      DATABASE_URL: postgresql://postgres:flagr_toggle_wars_password@postgres:5432/flagsmith
+      USE_POSTGRES_FOR_ANALYTICS: 'true'
+      ENVIRONMENT: local
+      DJANGO_ALLOWED_HOSTS: '*'
+      ALLOW_ADMIN_INITIATED_PASSWORD_RESET: 'true'
+    ports:
+      - '8000:8000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  flagsmith_pgdata:
