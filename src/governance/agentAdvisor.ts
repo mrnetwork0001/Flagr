@@ -114,7 +114,8 @@ export class AgentAdvisor {
           `${ROLE_PROMPT[role]}\n\nReply with one JSON object and nothing else: ` +
           `{"decision": ${options.map((o) => `"${o}"`).join(' or ')}, "rationale": "<two sentences at most, citing the numbers you relied on>"}`,
         user: `Evidence:\n${JSON.stringify(evidence, null, 1)}`,
-        maxTokens: 900,
+        // Room for the model's own reasoning before the JSON; a tight limit truncates the answer.
+        maxTokens: 3000,
         timeoutMs: this.timeoutMs,
       });
       const parsed = parseVerdict(reply.text);
