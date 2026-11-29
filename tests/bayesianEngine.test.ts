@@ -53,7 +53,7 @@ describe('live read (Bayesian engine)', () => {
   it('treats lower as better for latency, and flags an arm past its guardrail', async () => {
     await backend.feed(CONCIERGE, 'control_generic_rag', 40, { eventName: 'response_latency_ms', value: (i) => 3100 + (i % 5) });
     await backend.feed(CONCIERGE, 'variant_a_spec_matrix', 40, { eventName: 'response_latency_ms', value: (i) => 2700 + (i % 5) });
-    await backend.feed(CONCIERGE, 'variant_b_aggressive_upsell', 40, { eventName: 'response_latency_ms', value: (i) => 12500 + (i % 5) });
+    await backend.feed(CONCIERGE, 'variant_b_aggressive_upsell', 40, { eventName: 'response_latency_ms', value: (i) => 18500 + (i % 5) });
 
     const r = report(CONCIERGE);
     const stats = r.metric_reports['m_response_latency_mean'];

@@ -186,7 +186,7 @@ describe('approval gate, autopilot and sentinel', () => {
       await backend.feed(CONCIERGE, 'variant_a_spec_matrix', 40, { eventName: 'response_latency_ms', value: () => 2800 });
       await backend.feed(CONCIERGE, 'variant_b_aggressive_upsell', 40, {
         eventName: 'response_latency_ms',
-        value: (i) => 12000 + i,
+        value: (i) => 18000 + i,
       });
     };
 

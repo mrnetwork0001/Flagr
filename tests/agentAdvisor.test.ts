@@ -46,7 +46,7 @@ describe('model-driven sentinel and autopilot', () => {
     await backend.feed(CHECKOUT, 'variant_b_one_click_trust', 80, { eventName: 'checkout_completed', conversions: 18 });
   };
 
-  /** The upsell arm at `ms` mean latency; the limit is 8000 ms. */
+  /** The upsell arm at `ms` mean latency; the limit is 12000 ms. */
   const feedConciergeLatency = async (ms: number) => {
     await backend.feed(CONCIERGE, 'control_generic_rag', 40, { eventName: 'response_latency_ms', value: () => 3100 });
     await backend.feed(CONCIERGE, 'variant_a_spec_matrix', 40, { eventName: 'response_latency_ms', value: () => 2800 });
@@ -129,7 +129,7 @@ describe('model-driven sentinel and autopilot', () => {
     it('ends the experiment on control early when the model judges a near-limit guardrail harmful', async () => {
       reply = () => '{"decision":"stop","rationale":"7.2 s against 3.1 s on control, over 40 visitors."}';
       const { advisor, gate } = build();
-      await feedConciergeLatency(7200); // 90% of the 8000 ms limit: not a breach
+      await feedConciergeLatency(10800); // 90% of the 12000 ms limit: not a breach
       const cycle = await settle(gate, advisor);
 
       expect(backend.completions).toEqual([{ featureName: CONCIERGE, decision: { decision: 'control' } }]);
@@ -141,7 +141,7 @@ describe('model-driven sentinel and autopilot', () => {
     it('keeps watching when the model says so, and leaves the experiment running', async () => {
       reply = () => '{"decision":"watch","rationale":"Within noise for 40 visitors."}';
       const { advisor, gate } = build();
-      await feedConciergeLatency(7200);
+      await feedConciergeLatency(10800);
       await settle(gate, advisor);
 
       expect(backend.completions).toHaveLength(0);
@@ -152,7 +152,7 @@ describe('model-driven sentinel and autopilot', () => {
     it('stops on a crossed limit without waiting for, or listening to, the model', async () => {
       reply = () => '{"decision":"watch","rationale":"Looks fine to me."}';
       const { gate } = build();
-      await feedConciergeLatency(12000); // past the limit
+      await feedConciergeLatency(18000); // past the limit
       const cycle = await gate.evaluateAutopilotCycle();
 
       expect(cycle.autoExecutedKillSwitches).toHaveLength(1);
@@ -169,7 +169,7 @@ describe('model-driven sentinel and autopilot', () => {
 
     it('can only ever be offered "stop" or "watch"', async () => {
       const { advisor, gate } = build();
-      await feedConciergeLatency(7200);
+      await feedConciergeLatency(10800);
       await settle(gate, advisor);
       const asked = calls.find((c) => c.system.includes('@flagr-sentinel'))!;
       expect(asked.system).toContain('"decision": "stop" or "watch"');
@@ -185,7 +185,7 @@ describe('model-driven sentinel and autopilot', () => {
       };
       const advisor = new AgentAdvisor(failing);
       const gate = new ChangeRequestGovernanceGate(backend, new BayesianExperimentEngine(), 'token', advisor);
-      await feedConciergeLatency(7200);
+      await feedConciergeLatency(10800);
       await settle(gate, advisor);
       expect(backend.completions, 'below the limit, an unreachable model means no action').toHaveLength(0);
       expect(backend.getAuditLog().some((a) => a.action === 'AGENT_MODEL_UNAVAILABLE')).toBe(true);
