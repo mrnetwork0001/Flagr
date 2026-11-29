@@ -114,11 +114,11 @@ export class PersonaCohortSimulator {
         for (let s = 0; s < stepsCount; s++) {
           if (this.nextRand() < 0.72) track('checkout_steps_interacted', 1);
         }
-        // The "risky winner" scenario: the drawer still sells best, but exactly one in thirty of
+        // The "risky winner" scenario: the drawer still sells best, but exactly one in twenty-five of
         // its payments fails. That is under the 4.5% limit and well above control, which is the
         // kind of evidence the autopilot's model is there to weigh.
         const riskyFailure =
-          options.riskyWinner && flag.variant_key === 'variant_a_ai_drawer' && ++this.riskyDrawerVisits % 30 === 0;
+          options.riskyWinner && flag.variant_key === 'variant_a_ai_drawer' && ++this.riskyDrawerVisits % 25 === 0;
         if (riskyFailure || (!options.riskyWinner && this.nextRand() < errorProb)) {
           track('checkout_error_triggered', 1);
         } else if (this.nextRand() < convProb) {
