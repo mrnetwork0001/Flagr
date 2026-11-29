@@ -10,12 +10,12 @@
     <title>Flagr: guardrails and sign-off for Flagsmith Experimentation</title>
     <script>
       // Apply the theme before first paint: ?theme=light|dark in the URL, else the saved choice,
-      // else the system setting.
+      // else dark, which is how Flagr is designed to be seen first.
       try {
         var asked = new URLSearchParams(location.search).get('theme');
         var saved = localStorage.getItem('flagr.theme');
         var theme = asked === 'light' || asked === 'dark' ? asked : saved;
-        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
       } catch (e) {}
     </script>
   </head>
