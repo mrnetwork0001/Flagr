@@ -259,7 +259,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   const injectRegression = async (delayMs?: number) => {
     setBusy(delayMs ? 'slow' : 'chaos');
     try {
-      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: 60, delay_ms: delayMs });
+      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: delayMs ? 90 : 60, delay_ms: delayMs });
       setSelectedFeature('exp_ai_concierge_strategy');
       setSelectedMetricId('m_response_latency_mean');
       if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The simulation failed.' });
@@ -612,8 +612,8 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
             <Button
               variant="ghost"
               disabled={busy !== null || !snapshot.concierge?.available}
-              onClick={() => injectRegression(7500)}
-              title="Turns flagr_concierge_fault on with a 7.5 second delay and sends 60 visitors to the AI concierge (about a minute). The arm slows without breaking, so the sentinel's model decides."
+              onClick={() => injectRegression(5000)}
+              title="Turns flagr_concierge_fault on with a 5 second delay and sends 90 visitors to the AI concierge (about a minute and a half). The arm slows without breaking, so the sentinel's model decides."
             >
               {busy === 'slow' ? 'Fault flag on, calling the model…' : 'Slow one arm'}
             </Button>
