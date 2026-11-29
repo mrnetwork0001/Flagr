@@ -112,8 +112,8 @@ npm run dev
    Flagsmith assigned, from the config Flagsmith returned. Press "Pay": the conversion events go to
    Flagsmith. Type a question and press "Ask the concierge": a model answers in that arm's style,
    and the measured response time goes to Flagsmith.
-2. **Experiments, "Send 180 visitors"**, twice (about 25 seconds each: a third of the visitors ask
-   the concierge, which is 60 real model calls). Every visitor is a real Flagsmith identity; only
+2. **Experiments, "Send 180 visitors"**, twice (half a minute to a minute each: a third of the
+   visitors ask the concierge, which is 60 real model calls). Every visitor is a real Flagsmith identity; only
    their buying behaviour is simulated. When the live read gives a variant a 95% chance to beat
    control, the autopilot's model reviews the evidence, and if it agrees it drafts a rollout with
    its reasoning and spends Flagsmith's refresh to check it.
@@ -125,10 +125,17 @@ npm run dev
    (`REJECTED_OPERATOR_TOKEN`). "Approve with the operator token" runs the slip's CLI command, and
    Flagsmith serves the winner to 100%. Check it in the Flagsmith dashboard.
 5. **"Inject a fault".** Flagr turns `flagr_concierge_fault` on in Flagsmith and sends 60 visitors
-   to the concierge (about 40 seconds). The upsell arm waits seven seconds before each model call,
-   so its answers time out for real. When its timeout rate passes 4.5% the sentinel ends that
-   experiment on control, and the flag is turned off again.
-6. **Flagsmith CLI.** A read-only terminal on the real CLI. Reads work; "A write (refused here)"
+   to the concierge (about a minute and a half). The upsell arm waits 18 seconds before each model
+   call, so its answers pass the 20-second budget and time out for real. When its timeout rate
+   passes 4.5% the sentinel ends that experiment on control, and the flag is turned off again.
+6. **Watch the models decide.** Start a new round, then:
+   - **"Send a risky winner"** sends 360 checkout visitors for whom the drawer sells best but fails
+     one payment in thirty: under the 4.5% limit, far above control. The statistics clear it; the
+     autopilot's model has declined to draft it, and says why in the decision log.
+   - **"Slow one arm"** turns the fault flag on with a 4.5 second delay. The upsell arm slows
+     without crossing its limit, so the decision is the sentinel's model's: in our run it ended the
+     experiment at a 10.1 s mean against a 12 s limit, citing the gap to control.
+7. **Flagsmith CLI.** A read-only terminal on the real CLI. Reads work; "A write (refused here)"
    shows a change being stopped before it reaches the CLI.
 
 "New round" ends the running experiments on control, keeps them in Flagsmith as history, and starts
@@ -145,7 +152,7 @@ really be breached.
 | --- | --- | --- | --- |
 | `exp_checkout_architecture` | 3-step form (control, 34%), AI express drawer (33%), one-click pay (33%) | `checkout_completed`, occurrence | order value (mean and sum), steps (count), payment errors (guardrail, 4.5%) |
 | `exp_pricing_packaging_engine` | tier cards (control, 50%), usage ROI slider (50%) | `plan_upgrade_completed`, occurrence | committed ACV (mean) |
-| `exp_ai_concierge_strategy` | two-sentence answer (control, 34%), plan comparison (33%), step-by-step upsell (33%): three prompts to one live model | `concierge_assisted_conversion`, occurrence | measured response time of the model call (guardrail, 8 s mean), timeouts and errors (guardrail, 4.5%) |
+| `exp_ai_concierge_strategy` | two-sentence answer (control, 34%), plan comparison (33%), step-by-step upsell (33%): three prompts to one live model | `concierge_assisted_conversion`, occurrence | measured response time of the model call (guardrail, 12 s mean), timeouts and errors (guardrail, 4.5%) |
 
 **Hypothesis for the checkout:** replacing the three-step form with an AI-guided express drawer or
 one-click pay raises the purchase rate and the average order value without raising payment errors.
@@ -233,7 +240,11 @@ instance. `npm audit` reports no advisories.
   only in this repository.
 - **The AI features need a key.** Without `OG_COMPUTE_API_KEY` the concierge is switched off (it
   does not fall back to canned answers) and the two agents act on their rules alone; the console
-  says which mode it is in. Model latency depends on the provider on the day.
+  says which mode it is in.
+- **Model latency moves.** On our key the same prompts averaged 2 to 4 seconds one hour and 4 to 9
+  the next, with occasional answers past 15. The limits (12 s mean, 20 s per answer) are set with
+  that in mind, and a slow provider can still end the concierge experiment by itself. That is the
+  sentinel working, not a fault in the demo.
 - **The local stack is a playground.** It uses default secrets and stores events in Flagsmith's own
   Postgres, which Flagsmith recommends for evaluation only.
 - **Experimentation is in beta.** Tested against Flagsmith 2.295.2 (open source, self-hosted), CLI
