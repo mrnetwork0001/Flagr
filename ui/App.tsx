@@ -284,7 +284,8 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     if (withToken) {
       let token = sessionStorage.getItem(OPERATOR_TOKEN_KEY) || '';
       if (!token) {
-        token = window.prompt('Operator token (printed on the Flagr server console at startup):') || '';
+        // Pasted tokens often carry a space, a newline or the shell's trailing % with them.
+        token = (window.prompt('Operator token (saved in .flagsmith-local/operator-token):') || '').trim().replace(/%$/, '');
         if (!token) return;
         sessionStorage.setItem(OPERATOR_TOKEN_KEY, token);
       }

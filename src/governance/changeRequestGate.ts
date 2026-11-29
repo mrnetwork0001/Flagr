@@ -84,7 +84,7 @@ export class ChangeRequestGovernanceGate {
 
   private tokenMatches(presented: string | undefined): boolean {
     if (!presented) return false;
-    const a = crypto.createHash('sha256').update(presented).digest();
+    const a = crypto.createHash('sha256').update(presented.trim()).digest();
     const b = crypto.createHash('sha256').update(this.operatorToken).digest();
     return crypto.timingSafeEqual(a, b);
   }
