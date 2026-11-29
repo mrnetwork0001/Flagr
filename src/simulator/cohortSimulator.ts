@@ -70,6 +70,7 @@ export class PersonaCohortSimulator {
 
     // Model calls take seconds, so they run beside the visits with their own limit.
     const conciergeQueue: Array<() => Promise<void>> = [];
+    let conciergeFailures = 0;
 
     const tiers = ['starter', 'growth', 'enterprise'] as const;
     const regions = ['NA', 'EU', 'APAC'] as const;
@@ -165,7 +166,11 @@ export class PersonaCohortSimulator {
         conciergeQueue.push(async () => {
           await this.commerce!
             .executeAiConcierge({ identityId, traits, query, convertRecommendation: wouldConvert })
-            .catch(() => undefined);
+            .catch((err) => {
+              // A visitor Flagsmith could not evaluate is lost, not invented: say so.
+              conciergeFailures++;
+              console.warn(`[simulator] concierge visit failed for ${identityId}: ${err instanceof Error ? err.message : err}`);
+            });
         });
       }
     };
@@ -188,7 +193,7 @@ export class PersonaCohortSimulator {
 
     return {
       sessionsProcessed: count,
-      conciergeCalls: conciergeQueue.length,
+      conciergeCalls: conciergeQueue.length - conciergeFailures,
       exposuresRecorded: this.backend.getExposures().length - startExposures,
       eventsTracked: this.backend.getTrackedEvents().length - startEvents,
     };
