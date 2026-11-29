@@ -209,11 +209,30 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     return { res, json };
   };
 
+  /** Buyers for whom the checkout drawer sells best but fails one payment in thirty. */
+  const sendRiskyWinner = async () => {
+    setBusy('risky');
+    try {
+      const { res, json } = await post('/api/simulate/cohort', { count: 360, scenario: 'risky_winner' });
+      setSelectedFeature('exp_checkout_architecture');
+      if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'Sending visitors failed.' });
+      const drafts = json.newly_created_crs?.length || 0;
+      setNotice({
+        signal: 'hold',
+        text: drafts
+          ? 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in thirty; the autopilot drafted a rollout all the same.'
+          : 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in thirty, under the 4.5% limit. The autopilot\u2019s model is weighing that now; its decision appears in the log below within a few seconds.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const sendVisitors = async (count = 180) => {
     setBusy('cohort');
     try {
       const { res, json } = await post('/api/simulate/cohort', { count });
-      if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The fault test failed.' });
+      if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'Sending visitors failed.' });
       const drafts = json.newly_created_crs?.length || 0;
       const stops = json.auto_executed_kill_switches?.length || 0;
       setNotice({
@@ -233,10 +252,11 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     }
   };
 
-  const injectRegression = async () => {
-    setBusy('chaos');
+  /** `delayMs` below the default slows the upsell arm without making it time out. */
+  const injectRegression = async (delayMs?: number) => {
+    setBusy(delayMs ? 'slow' : 'chaos');
     try {
-      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: 60 });
+      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: 60, delay_ms: delayMs });
       setSelectedFeature('exp_ai_concierge_strategy');
       setSelectedMetricId('m_response_latency_mean');
       if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The simulation failed.' });
@@ -246,7 +266,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
           ? { signal: 'stop', text: `The fault flag slowed the upsell agent for ${json.chaos?.conciergeCalls ?? 60} real model calls. ${stop.justification}` }
           : {
               signal: 'hold',
-              text: `The fault flag slowed the upsell agent for ${json.chaos?.conciergeCalls ?? 60} real model calls, and the flag is off again. The sentinel has not ended the experiment: the measured figures are below its limit, the experiment is not running, or flagr_sentinel_armed is off in Flagsmith.`,
+              text: `The fault flag slowed the upsell agent for ${json.chaos?.conciergeCalls ?? 60} real model calls, and the flag is off again. No limit was crossed. If the arm is close to one, the sentinel\u2019s model is deciding now and its answer appears in the log below; otherwise the experiment is not running or flagr_sentinel_armed is off in Flagsmith.`,
             }
       );
     } finally {
@@ -525,10 +545,26 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
               {busy === 'cohort' ? 'Sending…' : 'Send 180 visitors'}
             </Button>
             <Button
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={sendRiskyWinner}
+              title="360 checkout visitors for whom the drawer sells best but fails one payment in thirty: a winner the autopilot's model may decline to draft"
+            >
+              {busy === 'risky' ? 'Sending…' : 'Send a risky winner'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy !== null || !snapshot.concierge?.available}
+              onClick={() => injectRegression(4500)}
+              title="Turns flagr_concierge_fault on with a 4.5 second delay and sends 60 visitors to the AI concierge (about a minute). The arm slows without breaking, so the sentinel's model decides."
+            >
+              {busy === 'slow' ? 'Fault flag on, calling the model…' : 'Slow one arm'}
+            </Button>
+            <Button
               variant="hold"
               disabled={busy !== null || !snapshot.concierge?.available}
-              onClick={injectRegression}
-              title="Turns flagr_concierge_fault on in Flagsmith, sends 60 visitors to the AI concierge (real model calls, about half a minute), then turns it off"
+              onClick={() => injectRegression()}
+              title="Turns flagr_concierge_fault on in Flagsmith with an 18 second delay, sends 60 visitors to the AI concierge (real model calls, about a minute and a half), then turns it off. The upsell arm's answers time out."
             >
               {busy === 'chaos' ? 'Fault flag on, calling the model…' : 'Inject a fault'}
             </Button>
