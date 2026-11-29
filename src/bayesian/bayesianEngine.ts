@@ -346,8 +346,9 @@ export class BayesianExperimentEngine {
             beatControlCounts[vIdx]++;
           }
         }
-        const denom = Math.max(1e-4, ctrlVal);
-        liftSums[vIdx] += ((val - ctrlVal) / denom) * 100;
+        // Summed here, divided once below: the lift is the ratio of posterior means. Averaging
+        // a ratio per draw explodes whenever a control draw lands near zero.
+        liftSums[vIdx] += val;
         lossSums[vIdx] += higherIsBetter
           ? Math.max(0, bestVal - val)
           : Math.max(0, val - bestVal);
@@ -364,8 +365,11 @@ export class BayesianExperimentEngine {
           ? 50.0
           : (beatControlCounts[vIdx] / this.monteCarloDraws) * 100;
       const chanceBeatAll = (beatAllCounts[vIdx] / this.monteCarloDraws) * 100;
+      const controlMean = liftSums[controlIdx] / this.monteCarloDraws;
       const expectedLift =
-        vIdx === controlIdx ? 0 : liftSums[vIdx] / this.monteCarloDraws;
+        vIdx === controlIdx || Math.abs(controlMean) < 1e-9
+          ? 0
+          : ((liftSums[vIdx] / this.monteCarloDraws - controlMean) / Math.abs(controlMean)) * 100;
       const expectedLoss = lossSums[vIdx] / this.monteCarloDraws;
 
       let guardrailBreached = false;
