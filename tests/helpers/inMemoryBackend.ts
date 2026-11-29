@@ -220,8 +220,8 @@ export class InMemoryExperimentBackend implements ExperimentBackend {
     return this.faultDelayMs;
   }
 
-  public async setConciergeFault(enabled: boolean): Promise<CLIExecutionResult> {
-    this.faultDelayMs = enabled ? 50 : 0;
+  public async setConciergeFault(enabled: boolean, delayMs = 50): Promise<CLIExecutionResult> {
+    this.faultDelayMs = enabled ? delayMs : 0;
     return { command: 'flagsmith flag update', exit_code: 0, stdout: '', stderr: '', duration_ms: 0, executed_at: new Date().toISOString() };
   }
 

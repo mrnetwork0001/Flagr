@@ -15,6 +15,7 @@ import {
   OfficialVariantResult,
 } from './types.js';
 import {
+  FAULT_DELAY_MS,
   FAULT_FLAG,
   FEATURE_CATALOG,
   FLAGSMITH_CONTROL_KEY,
@@ -74,8 +75,8 @@ export interface ExperimentBackend {
   isSentinelArmed(): Promise<boolean>;
   /** Delay the fault flag injects into the upsell agent right now, in ms (0 when the flag is off). */
   getConciergeFaultDelayMs(): Promise<number>;
-  /** Switches the fault flag in Flagsmith on or off. */
-  setConciergeFault(enabled: boolean): Promise<CLIExecutionResult>;
+  /** Switches the fault flag in Flagsmith on (with the delay it should inject) or off. */
+  setConciergeFault(enabled: boolean, delayMs?: number): Promise<CLIExecutionResult>;
   getOfficialResults(featureName: string): OfficialExperimentResults | null;
   fetchOfficialResults(
     featureName: string,
@@ -728,8 +729,12 @@ export class FlagsmithGateway implements ExperimentBackend {
    * changing a flag; the person who pressed the button in Flagr is that confirmation, so `--yes`
    * is passed here and nowhere else in Flagr.
    */
-  public async setConciergeFault(enabled: boolean): Promise<CLIExecutionResult> {
-    const result = await runFlagsmith(['flag', enabled ? 'enable' : 'disable', FAULT_FLAG, '--yes']);
+  public async setConciergeFault(enabled: boolean, delayMs = FAULT_DELAY_MS): Promise<CLIExecutionResult> {
+    const result = await runFlagsmith(
+      enabled
+        ? ['flag', 'update', FAULT_FLAG, '--enable', '--value', String(Math.round(delayMs)), '--type', 'integer', '--yes']
+        : ['flag', 'disable', FAULT_FLAG, '--yes']
+    );
     this.cache.clear();
     this.fault = { delayMs: 0, at: 0 };
     this.recordAudit({
@@ -740,7 +745,7 @@ export class FlagsmithGateway implements ExperimentBackend {
       details:
         result.exit_code === 0
           ? enabled
-            ? 'The fault flag is on in Flagsmith: the upsell agent now waits before every answer.'
+            ? `The fault flag is on in Flagsmith with a value of ${Math.round(delayMs)}: the upsell agent now waits that many milliseconds before every answer.`
             : 'The fault flag is off in Flagsmith again.'
           : `Could not change the fault flag: ${result.stderr || result.stdout}`,
       cli_equivalent: result.command,
