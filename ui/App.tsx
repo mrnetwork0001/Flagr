@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, FlaskConical, Menu, RefreshCw, Store, TerminalSquare } from 'lucide-react';
-import { BottomNav, NavItem, PHONE_QUERY, Sidebar, useMedia } from './shell';
+import { BottomNav, Dialog, NavItem, PHONE_QUERY, Sidebar, useMedia } from './shell';
 import {
   CLIExecutionResult,
   ExperimentBayesianReport,
@@ -141,6 +141,9 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   const [selectedMetricId, setSelectedMetricId] = useState<string>('m_checkout_completed');
   const [wsConnected, setWsConnected] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tokenAsk, setTokenAsk] = useState<{ crId: string; handle: string; type: 'AI_AGENT' | 'HUMAN_OPERATOR' } | null>(null);
+  const [tokenDraft, setTokenDraft] = useState('');
+  const [confirmRound, setConfirmRound] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [cliInput, setCliInput] = useState('flagsmith flag list');
   const [cliHistory, setCliHistory] = useState<CLIExecutionResult[]>([]);
@@ -282,12 +285,12 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   ) => {
     const headers: Record<string, string> = {};
     if (withToken) {
-      let token = sessionStorage.getItem(OPERATOR_TOKEN_KEY) || '';
+      const token = sessionStorage.getItem(OPERATOR_TOKEN_KEY) || '';
       if (!token) {
-        // Pasted tokens often carry a space, a newline or the shell's trailing % with them.
-        token = (window.prompt('Operator token (saved in .flagsmith-local/operator-token):') || '').trim().replace(/%$/, '');
-        if (!token) return;
-        sessionStorage.setItem(OPERATOR_TOKEN_KEY, token);
+        // Ask in the console's own dialog; submitting it calls approve again with the token saved.
+        setTokenDraft('');
+        setTokenAsk({ crId, handle, type });
+        return;
       }
       headers['X-Operator-Token'] = token;
     }
@@ -310,14 +313,19 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     }
   };
 
+  const submitToken = () => {
+    // Pasted tokens often carry a space, a newline or the shell's trailing % with them.
+    const token = tokenDraft.trim().replace(/%$/, '');
+    const ask = tokenAsk;
+    if (!token || !ask) return;
+    sessionStorage.setItem(OPERATOR_TOKEN_KEY, token);
+    setTokenAsk(null);
+    setTokenDraft('');
+    void approve(ask.crId, ask.handle, ask.type, true);
+  };
+
   const newRound = async () => {
-    if (
-      !window.confirm(
-        'Start a new round? Every running Flagsmith experiment is ended on control (it stays in Flagsmith as history) and a fresh one is started.'
-      )
-    ) {
-      return;
-    }
+    setConfirmRound(false);
     setBusy('reset');
     try {
       const { res, json } = await post('/api/reset');
@@ -452,6 +460,54 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
 
   return (
     <div className="flex min-h-screen bg-paper">
+      <Dialog open={tokenAsk !== null} onClose={() => setTokenAsk(null)} label="Key 3 of 3" title="Operator token">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitToken();
+          }}
+        >
+          <p className="text-sm text-ink-2">
+            A rollout needs a secret no agent holds. Flagr printed it on the server console at startup and saved it in{' '}
+            <code className="text-ink">.flagsmith-local/operator-token</code>.
+          </p>
+          <label htmlFor="operator-token" className="label mt-4 block">
+            Token
+          </label>
+          <input
+            id="operator-token"
+            type="password"
+            autoFocus
+            autoComplete="off"
+            value={tokenDraft}
+            onChange={(e) => setTokenDraft(e.target.value)}
+            className="mt-1.5 h-11 w-full border border-rule bg-paper px-3 font-mono text-sm outline-none focus:border-ink"
+          />
+          <p className="mt-2 font-mono text-2xs text-ink-3">cat .flagsmith-local/operator-token</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setTokenAsk(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="accent" disabled={!tokenDraft.trim()}>
+              Approve the rollout
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+      <Dialog open={confirmRound} onClose={() => setConfirmRound(false)} label="Flagsmith" title="Start a new round?">
+        <p className="text-sm text-ink-2">
+          Every running Flagsmith experiment is ended on control. It stays in Flagsmith as history, and a fresh one is
+          started with no data.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirmRound(false)}>
+            Cancel
+          </Button>
+          <Button variant="accent" onClick={newRound}>
+            Start a new round
+          </Button>
+        </div>
+      </Dialog>
       {!phone && (
         <Sidebar
           items={navItems}
@@ -569,7 +625,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
             >
               {busy === 'chaos' ? 'Fault flag on, calling the model…' : 'Inject a fault'}
             </Button>
-            <Button variant="ghost" disabled={busy !== null} onClick={newRound} title="End running experiments on control and start fresh ones in Flagsmith">
+            <Button variant="ghost" disabled={busy !== null} onClick={() => setConfirmRound(true)} title="End running experiments on control and start fresh ones in Flagsmith">
               {busy === 'reset' ? 'Starting…' : 'New round'}
             </Button>
           </div>

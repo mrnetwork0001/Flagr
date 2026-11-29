@@ -288,3 +288,36 @@ export const Drawer: React.FC<{ id: string; open: boolean; onClose: () => void; 
     </>
   );
 };
+
+/**
+ * A centred dialog in the console's own style, for the two moments Flagr needs an answer from a
+ * person: the operator token and a new round. Closes on Escape and on the backdrop.
+ */
+export const Dialog: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  label?: string;
+  children: React.ReactNode;
+}> = ({ open, onClose, title, label, children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+      <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative w-full max-w-md border border-ink bg-surface shadow-2xl">
+        <div className="border-b border-ink px-5 py-3.5">
+          {label && <div className="label">{label}</div>}
+          <h2 className="display-tight mt-0.5 text-lg">{title}</h2>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+      </div>
+    </div>
+  );
+};
+
