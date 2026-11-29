@@ -52,6 +52,12 @@ describe('endpoint resolution', () => {
     expect(e.eventsApiUrl).toBe('https://flagsmith.internal/api/');
   });
 
+  it('shows no dashboard links when the dashboard is private', () => {
+    const e = resolveEndpoints({ apiUrl: 'http://flagsmith:8000' }, { FLAGSMITH_DASHBOARD_URL: 'none' });
+    expect(e.dashboardUrl).toBe('');
+    expect(e.sdkApiUrl).toBe('http://flagsmith:8000/api/v1/');
+  });
+
   it('recognises Cloud by host only', () => {
     expect(isFlagsmithCloud('https://api.flagsmith.com')).toBe(true);
     expect(isFlagsmithCloud('https://api.flagsmith.com.example.org')).toBe(false);

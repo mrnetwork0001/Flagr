@@ -540,14 +540,14 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
           footer={(collapsed) =>
             collapsed ? (
               <div className="flex flex-col items-center gap-2 py-3">
-                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" title={flagsmithLine} className="flex h-9 w-9 items-center justify-center">
+                <a href={fs.dashboard_url || undefined} target="_blank" rel="noreferrer" title={flagsmithLine} className="flex h-9 w-9 items-center justify-center">
                   <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} />
                 </a>
                 <ThemeToggle />
               </div>
             ) : (
               <div className="space-y-2.5 px-4 py-3.5">
-                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" title="Open the Flagsmith dashboard" className="flex items-start gap-2.5 text-xs text-ink-2 hover:text-ink">
+                <a href={fs.dashboard_url || undefined} target="_blank" rel="noreferrer" title="Open the Flagsmith dashboard" className="flex items-start gap-2.5 text-xs text-ink-2 hover:text-ink">
                   <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} className="mt-1" />
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink">
@@ -721,7 +721,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
               <div className="mt-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0">
                   <a
-                    href={exp.flagsmith_dashboard_url || fs.dashboard_url}
+                    href={exp.flagsmith_dashboard_url || fs.dashboard_url || undefined}
                     target="_blank"
                     rel="noreferrer"
                     className="label inline-flex items-center gap-1 hover:text-ink"
@@ -1176,7 +1176,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
             <h1 className="display-tight border-b border-ink pb-2 text-2xl">More</h1>
             <ul className="mt-4 divide-y divide-rule border border-rule bg-surface">
               <li>
-                <a href={fs.dashboard_url} target="_blank" rel="noreferrer" className="flex min-h-[68px] items-center gap-3 px-4 py-3 active:bg-ink/5">
+                <a href={fs.dashboard_url || undefined} target="_blank" rel="noreferrer" className="flex min-h-[68px] items-center gap-3 px-4 py-3 active:bg-ink/5">
                   <Lamp signal={fs.connected ? 'go' : 'stop'} pulse={fs.connected} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">Flagsmith dashboard</span>

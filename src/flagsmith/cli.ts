@@ -78,7 +78,11 @@ export function resolveEndpoints(
     sdkApiUrl: `${sdkBase}/api/v1/`,
     cliSdkApiUrl: sdkBase,
     eventsApiUrl: env.FLAGSMITH_EVENTS_API_URL || (isCloud ? CLOUD_EVENTS_URL : `${apiUrl}/api/`),
-    dashboardUrl: (env.FLAGSMITH_DASHBOARD_URL || (isCloud ? CLOUD_DASHBOARD_URL : apiUrl)).replace(/\/+$/, ''),
+    // "none": the dashboard is not reachable by the people using this deployment, so no links.
+    dashboardUrl:
+      env.FLAGSMITH_DASHBOARD_URL === 'none'
+        ? ''
+        : (env.FLAGSMITH_DASHBOARD_URL || (isCloud ? CLOUD_DASHBOARD_URL : apiUrl)).replace(/\/+$/, ''),
   };
 }
 

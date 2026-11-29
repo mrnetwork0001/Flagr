@@ -85,6 +85,8 @@ services:
       FLAGSMITH_CREDENTIALS_FILE: /data/flagsmith.env
       FLAGR_PUBLIC: '1'
       FLAGR_PUBLIC_ORIGIN: https://flagr.mrnetwork.tech
+      # The Flagsmith dashboard is bound to localhost on the server, so the public site shows no links to it.
+      FLAGSMITH_DASHBOARD_URL: none
     volumes:
       - flagrdata:/data
       - flagrstate:/app/.flagr-state

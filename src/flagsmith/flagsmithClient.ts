@@ -404,7 +404,7 @@ export class FlagsmithGateway implements ExperimentBackend {
 
         def.flagsmith_experiment_id = runtime.flagsmithExperimentId ?? undefined;
         def.flagsmith_dashboard_url =
-          runtime.flagsmithExperimentId !== null
+          runtime.flagsmithExperimentId !== null && this.endpoints.dashboardUrl
             ? `${this.endpoints.dashboardUrl}/project/${this.config.project}/environment/${env}/experiments/${runtime.flagsmithExperimentId}`
             : undefined;
         def.status =
@@ -966,7 +966,7 @@ export class FlagsmithGateway implements ExperimentBackend {
 
   public recordAudit(entry: Omit<FlagsmithAuditEntry, 'id' | 'timestamp'>): FlagsmithAuditEntry {
     const full: FlagsmithAuditEntry = {
-      id: `aud_${this.auditLog.length + 1}`,
+      id: `aud_${Date.now().toString(36)}_${this.auditLog.length + 1}`,
       timestamp: new Date().toISOString(),
       ...entry,
     };
@@ -976,6 +976,16 @@ export class FlagsmithGateway implements ExperimentBackend {
 
   public getAuditLog(): FlagsmithAuditEntry[] {
     return this.auditLog;
+  }
+
+  /** Puts back the decision log saved by an earlier run of this server (newest first). */
+  public restoreAuditLog(entries: FlagsmithAuditEntry[]): void {
+    if (Array.isArray(entries) && this.auditLog.length === 0) this.auditLog = entries.slice(0, 300);
+  }
+
+  /** Where this instance's state files live, and the environment they belong to. */
+  public get statePath(): string {
+    return this.ledgerFile.replace(/ledger-([^/]+)\.jsonl$/, 'session-$1.json');
   }
 
   private appendLedger(line: LedgerLine): void {
