@@ -66,6 +66,11 @@ export class AgentAdvisor {
     return this.history.slice(0, 20);
   }
 
+  /** Past decisions saved by an earlier run, shown again; they are not reused as answers. */
+  public restoreHistory(saved: AgentVerdict[]): void {
+    if (Array.isArray(saved) && this.history.length === 0) this.history = saved.slice(0, 50);
+  }
+
   /**
    * Returns the decision for this question and evidence if one has been made. Otherwise starts
    * asking the model and returns null; the caller does nothing this cycle and is called again

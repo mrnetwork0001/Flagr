@@ -100,8 +100,35 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
     };
   };
 
+  // The decision log, the sign-off slips and the models' past decisions are kept in a file beside
+  // the ledger, so a restart does not erase what happened. Saved whenever the state is broadcast.
+  const sessionFile = gateway.statePath;
+  try {
+    if (fs.existsSync(sessionFile)) {
+      const saved = JSON.parse(fs.readFileSync(sessionFile, 'utf8'));
+      gateway.restoreAuditLog(saved.audit_log);
+      governance.restoreState(saved);
+      advisor?.restoreHistory(saved.verdicts);
+    }
+  } catch {
+    // A damaged file only means starting with an empty log.
+  }
+  const saveSession = () => {
+    try {
+      const tmp = `${sessionFile}.tmp`;
+      fs.writeFileSync(
+        tmp,
+        JSON.stringify({ ...governance.exportState(), audit_log: gateway.getAuditLog().slice(0, 300), verdicts: advisor?.recent() ?? [] })
+      );
+      fs.renameSync(tmp, sessionFile);
+    } catch {
+      // Read-only disk: the log still holds for this run.
+    }
+  };
+
   const clients = new Set<WebSocket>();
   const broadcastSnapshot = (eventTag = 'STATE_UPDATED') => {
+    saveSession();
     const payload = JSON.stringify({ type: eventTag, data: buildSnapshot() });
     for (const ws of clients) {
       if (ws.readyState === WebSocket.OPEN) ws.send(payload);

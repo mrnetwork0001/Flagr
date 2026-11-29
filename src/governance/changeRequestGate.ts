@@ -698,6 +698,19 @@ export class ChangeRequestGovernanceGate {
   }
 
   /** Forgets change requests for a feature whose Flagsmith experiment was replaced by a new one. */
+  /** The sign-off slips, for saving across a restart. */
+  public exportState(): { change_requests: FlagsmithChangeRequest[]; cr_counter: number } {
+    return { change_requests: this.changeRequests, cr_counter: this.crCounter };
+  }
+
+  /** Puts back slips saved by an earlier run. Ids continue after the highest one seen. */
+  public restoreState(saved: { change_requests?: FlagsmithChangeRequest[]; cr_counter?: number }): void {
+    if (!Array.isArray(saved.change_requests) || this.changeRequests.length > 0) return;
+    this.changeRequests = saved.change_requests;
+    const highest = Math.max(0, ...saved.change_requests.map((cr) => Number(/(\d+)$/.exec(cr.id)?.[1] ?? 0)));
+    this.crCounter = Math.max(this.crCounter, saved.cr_counter ?? 0, highest);
+  }
+
   public reset(featureName?: string): void {
     if (!featureName) {
       this.changeRequests = [];
