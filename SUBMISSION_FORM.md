@@ -15,7 +15,7 @@ All four: Track 1, Track 2, Track 3, Track 4.
 
 **Demo video**
 
-<YouTube or Loom link>
+https://www.youtube.com/watch?v=WBQzRBoumck
 
 **GitHub repository**
 

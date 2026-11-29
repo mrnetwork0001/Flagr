@@ -5,7 +5,8 @@ An agent can stop your experiment. Only a human can ship it.
 
 Built for Toggle Wars: The Flagsmith Experimentation Hackathon (WeMakeDevs × Flagsmith).
 
-> **Demo video:** _add the link here before submitting_
+> **Demo video:** https://www.youtube.com/watch?v=WBQzRBoumck (2:43)  
+> **Live:** https://flagr.mrnetwork.tech
 
 ## The problem
 
