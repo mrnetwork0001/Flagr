@@ -141,7 +141,11 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   const [selectedMetricId, setSelectedMetricId] = useState<string>('m_checkout_completed');
   const [wsConnected, setWsConnected] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [tokenAsk, setTokenAsk] = useState<{ crId: string; handle: string; type: 'AI_AGENT' | 'HUMAN_OPERATOR' } | null>(null);
+  const [tokenAsk, setTokenAsk] = useState<
+    | { kind: 'approve'; crId: string; handle: string; type: 'AI_AGENT' | 'HUMAN_OPERATOR' }
+    | { kind: 'action'; retry: () => void }
+    | null
+  >(null);
   const [tokenDraft, setTokenDraft] = useState('');
   const [confirmRound, setConfirmRound] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -201,30 +205,41 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     }
   }, [selectedFeature, snapshot, selectedMetricId]);
 
-  const post = async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
+  /**
+   * POST to the Flagr server. `retry` marks an operator action: on a public deployment it sends the
+   * operator token if one was entered, and when the server asks for it, opens the token dialog and
+   * runs the action again once it is given. Approvals send the token themselves (see approve).
+   */
+  const post = async (path: string, body?: unknown, headers: Record<string, string> = {}, retry?: () => void) => {
+    const stored = retry ? sessionStorage.getItem(OPERATOR_TOKEN_KEY) : null;
     const res = await fetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
+      headers: { 'Content-Type': 'application/json', ...(stored ? { 'X-Operator-Token': stored } : {}), ...headers },
       body: JSON.stringify(body ?? {}),
     });
     const json = await res.json();
     if (json.state) setSnapshot(json.state);
+    if (retry && json.code === 'OPERATOR_ONLY') {
+      sessionStorage.removeItem(OPERATOR_TOKEN_KEY);
+      setTokenDraft('');
+      setTokenAsk({ kind: 'action', retry });
+    }
     return { res, json };
   };
 
-  /** Buyers for whom the checkout drawer sells best but fails one payment in thirty. */
+  /** Buyers for whom the checkout drawer sells best but fails one payment in twenty-five. */
   const sendRiskyWinner = async () => {
     setBusy('risky');
     try {
-      const { res, json } = await post('/api/simulate/cohort', { count: 360, scenario: 'risky_winner' });
+      const { res, json } = await post('/api/simulate/cohort', { count: 360, scenario: 'risky_winner' }, {}, () => void sendRiskyWinner());
       setSelectedFeature('exp_checkout_architecture');
       if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'Sending visitors failed.' });
       const drafts = json.newly_created_crs?.length || 0;
       setNotice({
         signal: 'hold',
         text: drafts
-          ? 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in thirty; the autopilot drafted a rollout all the same.'
-          : 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in thirty, under the 4.5% limit. The autopilot\u2019s model is weighing that now; its decision appears in the log below within a few seconds.',
+          ? 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in twenty-five; the autopilot drafted a rollout all the same.'
+          : 'Sent 360 checkout visitors. The drawer sells best and fails about one payment in twenty-five, under the 4.5% limit. The autopilot\u2019s model is weighing that now; its decision appears in the log below within a few seconds.',
       });
     } finally {
       setBusy(null);
@@ -234,7 +249,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   const sendVisitors = async (count = 180) => {
     setBusy('cohort');
     try {
-      const { res, json } = await post('/api/simulate/cohort', { count });
+      const { res, json } = await post('/api/simulate/cohort', { count }, {}, () => void sendVisitors(count));
       if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'Sending visitors failed.' });
       const drafts = json.newly_created_crs?.length || 0;
       const stops = json.auto_executed_kill_switches?.length || 0;
@@ -259,7 +274,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
   const injectRegression = async (delayMs?: number) => {
     setBusy(delayMs ? 'slow' : 'chaos');
     try {
-      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: delayMs ? 90 : 60, delay_ms: delayMs });
+      const { res, json } = await post('/api/simulate/chaos-guardrail', { sessions: 90, delay_ms: delayMs }, {}, () => void injectRegression(delayMs));
       setSelectedFeature('exp_ai_concierge_strategy');
       setSelectedMetricId('m_response_latency_mean');
       if (!res.ok) return setNotice({ signal: 'stop', text: json.error || 'The simulation failed.' });
@@ -289,7 +304,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
       if (!token) {
         // Ask in the console's own dialog; submitting it calls approve again with the token saved.
         setTokenDraft('');
-        setTokenAsk({ crId, handle, type });
+        setTokenAsk({ kind: 'approve', crId, handle, type });
         return;
       }
       headers['X-Operator-Token'] = token;
@@ -321,14 +336,15 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
     sessionStorage.setItem(OPERATOR_TOKEN_KEY, token);
     setTokenAsk(null);
     setTokenDraft('');
-    void approve(ask.crId, ask.handle, ask.type, true);
+    if (ask.kind === 'approve') void approve(ask.crId, ask.handle, ask.type, true);
+    else ask.retry();
   };
 
   const newRound = async () => {
     setConfirmRound(false);
     setBusy('reset');
     try {
-      const { res, json } = await post('/api/reset');
+      const { res, json } = await post('/api/reset', {}, {}, () => void newRound());
       setNotice(
         res.ok
           ? { signal: 'go', text: 'New round. Fresh experiments are running in Flagsmith, with no data yet.' }
@@ -460,7 +476,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
 
   return (
     <div className="flex min-h-screen bg-paper">
-      <Dialog open={tokenAsk !== null} onClose={() => setTokenAsk(null)} label="Key 3 of 3" title="Operator token">
+      <Dialog open={tokenAsk !== null} onClose={() => setTokenAsk(null)} label={tokenAsk?.kind === 'action' ? 'Operator only' : 'Key 3 of 3'} title="Operator token">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -468,7 +484,9 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
           }}
         >
           <p className="text-sm text-ink-2">
-            A rollout needs a secret no agent holds. Flagr printed it on the server console at startup and saved it in{' '}
+            {tokenAsk?.kind === 'action'
+              ? 'This is a public demo. Sending traffic, injecting a fault and starting a new round change the shared experiments and spend model credits, so they need the same token as an approval. '
+              : 'A rollout needs a secret no agent holds. '} Flagr printed it on the server console at startup and saved it in{' '}
             <code className="text-ink">.flagsmith-local/operator-token</code>.
           </p>
           <label htmlFor="operator-token" className="label mt-4 block">
@@ -605,7 +623,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
               variant="ghost"
               disabled={busy !== null}
               onClick={sendRiskyWinner}
-              title="360 checkout visitors for whom the drawer sells best but fails one payment in thirty: a winner the autopilot's model may decline to draft"
+              title="360 checkout visitors for whom the drawer sells best but fails one payment in twenty-five: a winner the autopilot's model may decline to draft"
             >
               {busy === 'risky' ? 'Sending…' : 'Send a risky winner'}
             </Button>
@@ -621,7 +639,7 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
               variant="hold"
               disabled={busy !== null || !snapshot.concierge?.available}
               onClick={() => injectRegression()}
-              title="Turns flagr_concierge_fault on in Flagsmith with an 18 second delay, sends 60 visitors to the AI concierge (real model calls, about a minute and a half), then turns it off. The upsell arm's answers time out."
+              title="Turns flagr_concierge_fault on in Flagsmith with an 18 second delay, sends 90 visitors to the AI concierge (real model calls, about two minutes), then turns it off. The upsell arm's answers time out."
             >
               {busy === 'chaos' ? 'Fault flag on, calling the model…' : 'Inject a fault'}
             </Button>
