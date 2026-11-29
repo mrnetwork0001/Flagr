@@ -1,0 +1,21 @@
+# nginx site for Flagr. HTTPS is added by certbot.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name flagr.mrnetwork.tech;
+
+    location / {
+        proxy_pass http://127.0.0.1:4120;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # The console's live updates are a WebSocket.
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        # Sending visitors and the fault test take a minute or two.
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}

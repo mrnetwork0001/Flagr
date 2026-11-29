@@ -1,0 +1,95 @@
+# Flagr on a server: self-hosted open-source Flagsmith with Experimentation, and the Flagr app,
+# behind the host's own reverse proxy. Everything binds to 127.0.0.1; memory is capped so the
+# stack cannot starve other services on the machine.
+#
+#   docker compose -p flagr up -d --build
+#   docker compose -p flagr run --rm flagr npx tsx scripts/bootstrap-flagsmith.ts
+#
+# Secrets come from .env next to this file (never committed): DJANGO_SECRET_KEY,
+# FLAGR_OPERATOR_TOKEN, OG_COMPUTE_API_KEY and friends.
+
+name: flagr
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+  WAREHOUSE_CREDENTIALS_SECRET: ${DJANGO_SECRET_KEY}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  EXPERIMENTATION_ENABLED: 'true'
+
+volumes:
+  pgdata:
+  flagrdata:
+  flagrstate:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 20s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    command: [migrate]
+    environment: *flagsmith-env
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command: [serve]
+    environment: *flagsmith-env
+    ports:
+      - 127.0.0.1:8020:8000
+    mem_limit: 1g
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment: *flagsmith-env
+    mem_limit: 512m
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagr:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FLAGSMITH_API_URL: http://flagsmith:8000
+      FLAGSMITH_CONFIG_PATH: /data/flagsmith.json
+      FLAGSMITH_CREDENTIALS_FILE: /data/flagsmith.env
+      FLAGR_PUBLIC: '1'
+      FLAGR_PUBLIC_ORIGIN: https://flagr.mrnetwork.tech
+    volumes:
+      - flagrdata:/data
+      - flagrstate:/app/.flagr-state
+    ports:
+      - 127.0.0.1:4120:4020
+    mem_limit: 768m
+    depends_on:
+      - flagsmith

@@ -1,0 +1,9 @@
+node_modules
+video
+.git
+.env
+.flagsmith-local
+.flagr-state
+flagsmith.json
+dist
+deploy/.env
