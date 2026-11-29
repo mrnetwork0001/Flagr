@@ -1,0 +1,22 @@
+Flagr: an agent can stop your experiment. Only a human can ship it.
+
+Flagr is a guardrail and sign-off layer for Flagsmith Experimentation. Flagsmith assigns the variants, records exposures and computes results; Flagr watches between Flagsmith's five-minute refreshes with two model-driven agents. The sentinel may end an experiment on control by itself. The autopilot may only draft a rollout, which ships only with an operator token, a non-agent approver and Flagsmith's own results at 95% or more.
+
+Everything in the film is the running app against self-hosted, open-source Flagsmith 2.295.2, with models on 0G Compute. Simulated: the visitors' buying behaviour (their assignment, events and results are real Flagsmith data) and the fault, which is switched on through a real Flagsmith flag.
+
+Built for Toggle Wars, the Flagsmith Experimentation hackathon by WeMakeDevs.
+
+Code: https://github.com/mrnetwork0001/Flagr
+
+Chapters
+0:00 A test goes wrong
+0:11 The problem: five minutes, and agents
+0:26 Flagr
+0:35 How Flagsmith fits
+0:51 The app under test, with a live AI concierge
+1:07 Two reads of the same data
+1:21 A real fault, stopped on control
+1:38 Agents that reason inside coded limits
+1:54 Three keys to ship
+2:16 The Agent Skill: 13 commands, 659 tokens
+2:32 Open source, on Flagsmith

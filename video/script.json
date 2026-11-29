@@ -1,0 +1,134 @@
+{
+  "title": "Flagr: an agent can stop your experiment. Only a human can ship it.",
+  "model": "eleven_multilingual_v2",
+  "voices": {
+    "narrator": {
+      "name": "Eric",
+      "id": "cjVigY5qzO86Huf0OWal",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.8,
+        "style": 0.22,
+        "use_speaker_boost": true
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "seconds": 11,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "An A/B test is live. One version of an AI concierge starts timing out. Buyers wait, and the experiment keeps serving it.",
+          "say": "An A B test is live. One version of an AI concierge starts timing out. Buyers wait, and the experiment keeps serving it."
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "seconds": 15,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Flagsmith recomputes experiment results at most once every five minutes. Until the next refresh, nothing stops a broken variant. And now coding agents run experiments too. So who is allowed to act on the numbers?"
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "seconds": 9,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "This is Flagr. An agent can stop your experiment. Only a human can ship it.",
+          "say": "This is Flagger. An agent can stop your experiment. Only a human can ship it."
+        }
+      ]
+    },
+    {
+      "id": "flagsmith",
+      "seconds": 16,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Flagsmith runs the experiment. Multivariate flags with remote config. Assignment and exposures through the official SDK. Events, ten metrics, and its own results. All on self-hosted, open source Flagsmith, driven by the CLI."
+        }
+      ]
+    },
+    {
+      "id": "storefront",
+      "seconds": 16,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Here is the app under test. Every visitor is a real Flagsmith identity, and the arm comes back from the SDK. The concierge is a live model. The flag picks its prompt, and the time each answer takes is the latency Flagsmith receives."
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "seconds": 14,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Send traffic, and Flagr keeps its own live read between Flagsmith's refreshes. Solid marks are Flagsmith. Hollow marks are Flagr. The exposure counts match, arm for arm."
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "seconds": 17,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Now break something. A real Flagsmith flag adds a delay to one agent, and its answers time out. The sentinel sees it on the next request, not the next refresh, and ends the experiment on control. Stopping is the one thing an agent may do alone."
+        }
+      ]
+    },
+    {
+      "id": "reason",
+      "seconds": 16,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Both agents reason with a model on 0G Compute, inside limits written in code. Shown a winner that also raised payment errors, the autopilot said wait, and explained why. A crossed limit stops the test, whatever the model says.",
+          "say": "Both agents reason with a model on Zero G Compute, inside limits written in code. Shown a winner that also raised payment errors, the autopilot said wait, and explained why. A crossed limit stops the test, whatever the model says."
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "seconds": 20,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Shipping takes three keys. Flagr's live read. Flagsmith's own result, at ninety-five percent or more. And a human holding the operator token. An agent approving itself is refused. With all three, Flagr runs the exact Flagsmith CLI command, and Flagsmith serves the winner to everyone.",
+          "say": "Shipping takes three keys. Flagger's live read. Flagsmith's own result, at ninety-five percent or more. And a human holding the operator token. An agent approving itself is refused. With all three, Flagger runs the exact Flagsmith C L I command, and Flagsmith serves the winner to everyone."
+        }
+      ]
+    },
+    {
+      "id": "skill",
+      "seconds": 14,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "The same job ships as an Agent Skill for the Flagsmith CLI. A whole experiment in thirteen commands, and six hundred and fifty-nine tokens of output. In measured runs, about a third of what raw CLI calls used, or less.",
+          "say": "The same job ships as an Agent Skill for the Flagsmith C L I. A whole experiment in thirteen commands, and six hundred and fifty-nine tokens of output. In measured runs, about a third of what raw C L I calls used, or less."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "seconds": 11,
+      "lines": [
+        {
+          "voice": "narrator",
+          "text": "Flagr. Agents can stop. Humans ship. Open source, on Flagsmith.",
+          "say": "Flagger. Agents can stop. Humans ship. Open source, on Flagsmith."
+        }
+      ]
+    }
+  ]
+}

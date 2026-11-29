@@ -1,0 +1,2241 @@
+{
+ "fps": 30,
+ "totalFrames": 4884,
+ "bpm": 100,
+ "beats": [
+  1,
+  19,
+  37,
+  55,
+  73,
+  91,
+  109,
+  127,
+  145,
+  163,
+  181,
+  199,
+  217,
+  235,
+  253,
+  271,
+  289,
+  307,
+  325,
+  343,
+  361,
+  379,
+  397,
+  415,
+  433,
+  451,
+  469,
+  487,
+  505,
+  523,
+  541,
+  559,
+  577,
+  595,
+  613,
+  631,
+  649,
+  667,
+  685,
+  703,
+  721,
+  739,
+  757,
+  775,
+  793,
+  811,
+  829,
+  847,
+  865,
+  883,
+  901,
+  919,
+  937,
+  955,
+  973,
+  991,
+  1009,
+  1027,
+  1045,
+  1063,
+  1081,
+  1099,
+  1117,
+  1135,
+  1153,
+  1171,
+  1189,
+  1207,
+  1225,
+  1243,
+  1261,
+  1279,
+  1297,
+  1315,
+  1333,
+  1351,
+  1369,
+  1387,
+  1405,
+  1423,
+  1441,
+  1459,
+  1477,
+  1495,
+  1513,
+  1531,
+  1549,
+  1567,
+  1585,
+  1603,
+  1621,
+  1639,
+  1657,
+  1675,
+  1693,
+  1711,
+  1729,
+  1747,
+  1765,
+  1783,
+  1801,
+  1819,
+  1837,
+  1855,
+  1873,
+  1891,
+  1909,
+  1927,
+  1945,
+  1963,
+  1981,
+  1999,
+  2017,
+  2035,
+  2053,
+  2071,
+  2089,
+  2107,
+  2125,
+  2143,
+  2161,
+  2179,
+  2197,
+  2215,
+  2233,
+  2251,
+  2269,
+  2287,
+  2305,
+  2323,
+  2341,
+  2359,
+  2377,
+  2395,
+  2413,
+  2431,
+  2449,
+  2467,
+  2485,
+  2503,
+  2521,
+  2539,
+  2557,
+  2575,
+  2593,
+  2611,
+  2629,
+  2647,
+  2665,
+  2683,
+  2701,
+  2719,
+  2737,
+  2755,
+  2773,
+  2791,
+  2809,
+  2827,
+  2845,
+  2863,
+  2881,
+  2899,
+  2917,
+  2935,
+  2953,
+  2971,
+  2989,
+  3007,
+  3025,
+  3043,
+  3061,
+  3079,
+  3097,
+  3115,
+  3133,
+  3151,
+  3169,
+  3187,
+  3205,
+  3223,
+  3241,
+  3259,
+  3277,
+  3295,
+  3313,
+  3331,
+  3349,
+  3367,
+  3385,
+  3403,
+  3421,
+  3439,
+  3457,
+  3475,
+  3493,
+  3511,
+  3529,
+  3547,
+  3565,
+  3583,
+  3601,
+  3619,
+  3637,
+  3655,
+  3673,
+  3691,
+  3709,
+  3727,
+  3745,
+  3763,
+  3781,
+  3799,
+  3817,
+  3835,
+  3853,
+  3871,
+  3889,
+  3907,
+  3925,
+  3943,
+  3961,
+  3979,
+  3997,
+  4015,
+  4033,
+  4051,
+  4069,
+  4087,
+  4105,
+  4123,
+  4141,
+  4159,
+  4177,
+  4195,
+  4213,
+  4231,
+  4249,
+  4267,
+  4285,
+  4303,
+  4321,
+  4339,
+  4357,
+  4375,
+  4393,
+  4411,
+  4429,
+  4447,
+  4465,
+  4483,
+  4501,
+  4519,
+  4537,
+  4555,
+  4573,
+  4591,
+  4609,
+  4627,
+  4645,
+  4663,
+  4681,
+  4699,
+  4717,
+  4735,
+  4753,
+  4771,
+  4789,
+  4807,
+  4825,
+  4843,
+  4861,
+  4879
+ ],
+ "music": {
+  "file": "audio/music.mp3",
+  "source": "elevenlabs-music"
+ },
+ "scenes": [
+  {
+   "id": "open",
+   "from": 0,
+   "durationInFrames": 330,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "An A/B test is live. One version of an AI concierge starts timing out. Buyers wait, and the experiment keeps serving it.",
+     "file": "audio/vo/open_0.mp3",
+     "startFrame": 12,
+     "durationFrames": 240,
+     "words": [
+      {
+       "word": "An",
+       "start": 12,
+       "end": 16
+      },
+      {
+       "word": "A",
+       "start": 18,
+       "end": 20
+      },
+      {
+       "word": "B",
+       "start": 23,
+       "end": 26
+      },
+      {
+       "word": "test",
+       "start": 30,
+       "end": 39
+      },
+      {
+       "word": "is",
+       "start": 41,
+       "end": 43
+      },
+      {
+       "word": "live.",
+       "start": 45,
+       "end": 59
+      },
+      {
+       "word": "One",
+       "start": 69,
+       "end": 76
+      },
+      {
+       "word": "version",
+       "start": 77,
+       "end": 87
+      },
+      {
+       "word": "of",
+       "start": 89,
+       "end": 90
+      },
+      {
+       "word": "an",
+       "start": 91,
+       "end": 93
+      },
+      {
+       "word": "AI",
+       "start": 95,
+       "end": 103
+      },
+      {
+       "word": "concierge",
+       "start": 105,
+       "end": 124
+      },
+      {
+       "word": "starts",
+       "start": 125,
+       "end": 135
+      },
+      {
+       "word": "timing",
+       "start": 137,
+       "end": 147
+      },
+      {
+       "word": "out.",
+       "start": 149,
+       "end": 158
+      },
+      {
+       "word": "Buyers",
+       "start": 170,
+       "end": 181
+      },
+      {
+       "word": "wait,",
+       "start": 183,
+       "end": 194
+      },
+      {
+       "word": "and",
+       "start": 196,
+       "end": 200
+      },
+      {
+       "word": "the",
+       "start": 201,
+       "end": 203
+      },
+      {
+       "word": "experiment",
+       "start": 205,
+       "end": 219
+      },
+      {
+       "word": "keeps",
+       "start": 221,
+       "end": 228
+      },
+      {
+       "word": "serving",
+       "start": 228,
+       "end": 237
+      },
+      {
+       "word": "it.",
+       "start": 238,
+       "end": 252
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "problem",
+   "from": 330,
+   "durationInFrames": 450,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Flagsmith recomputes experiment results at most once every five minutes. Until the next refresh, nothing stops a broken variant. And now coding agents run experiments too. So who is allowed to act on the numbers?",
+     "file": "audio/vo/problem_0.mp3",
+     "startFrame": 342,
+     "durationFrames": 417,
+     "words": [
+      {
+       "word": "Flagsmith",
+       "start": 342,
+       "end": 361
+      },
+      {
+       "word": "recomputes",
+       "start": 364,
+       "end": 382
+      },
+      {
+       "word": "experiment",
+       "start": 384,
+       "end": 400
+      },
+      {
+       "word": "results",
+       "start": 401,
+       "end": 413
+      },
+      {
+       "word": "at",
+       "start": 414,
+       "end": 417
+      },
+      {
+       "word": "most",
+       "start": 419,
+       "end": 428
+      },
+      {
+       "word": "once",
+       "start": 430,
+       "end": 435
+      },
+      {
+       "word": "every",
+       "start": 436,
+       "end": 442
+      },
+      {
+       "word": "five",
+       "start": 443,
+       "end": 451
+      },
+      {
+       "word": "minutes.",
+       "start": 452,
+       "end": 467
+      },
+      {
+       "word": "Until",
+       "start": 485,
+       "end": 493
+      },
+      {
+       "word": "the",
+       "start": 494,
+       "end": 496
+      },
+      {
+       "word": "next",
+       "start": 497,
+       "end": 503
+      },
+      {
+       "word": "refresh,",
+       "start": 504,
+       "end": 525
+      },
+      {
+       "word": "nothing",
+       "start": 534,
+       "end": 542
+      },
+      {
+       "word": "stops",
+       "start": 543,
+       "end": 552
+      },
+      {
+       "word": "a",
+       "start": 553,
+       "end": 554
+      },
+      {
+       "word": "broken",
+       "start": 555,
+       "end": 564
+      },
+      {
+       "word": "variant.",
+       "start": 565,
+       "end": 583
+      },
+      {
+       "word": "And",
+       "start": 612,
+       "end": 616
+      },
+      {
+       "word": "now",
+       "start": 619,
+       "end": 624
+      },
+      {
+       "word": "coding",
+       "start": 627,
+       "end": 636
+      },
+      {
+       "word": "agents",
+       "start": 638,
+       "end": 647
+      },
+      {
+       "word": "run",
+       "start": 648,
+       "end": 652
+      },
+      {
+       "word": "experiments",
+       "start": 654,
+       "end": 669
+      },
+      {
+       "word": "too.",
+       "start": 671,
+       "end": 684
+      },
+      {
+       "word": "So",
+       "start": 691,
+       "end": 698
+      },
+      {
+       "word": "who",
+       "start": 702,
+       "end": 707
+      },
+      {
+       "word": "is",
+       "start": 709,
+       "end": 711
+      },
+      {
+       "word": "allowed",
+       "start": 713,
+       "end": 720
+      },
+      {
+       "word": "to",
+       "start": 721,
+       "end": 722
+      },
+      {
+       "word": "act",
+       "start": 724,
+       "end": 731
+      },
+      {
+       "word": "on",
+       "start": 732,
+       "end": 734
+      },
+      {
+       "word": "the",
+       "start": 735,
+       "end": 737
+      },
+      {
+       "word": "numbers?",
+       "start": 738,
+       "end": 759
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "turn",
+   "from": 780,
+   "durationInFrames": 270,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "This is Flagr. An agent can stop your experiment. Only a human can ship it.",
+     "file": "audio/vo/turn_0.mp3",
+     "startFrame": 792,
+     "durationFrames": 144,
+     "words": [
+      {
+       "word": "This",
+       "start": 792,
+       "end": 798
+      },
+      {
+       "word": "is",
+       "start": 800,
+       "end": 802
+      },
+      {
+       "word": "Flagr.",
+       "start": 803,
+       "end": 820
+      },
+      {
+       "word": "An",
+       "start": 829,
+       "end": 833
+      },
+      {
+       "word": "agent",
+       "start": 834,
+       "end": 841
+      },
+      {
+       "word": "can",
+       "start": 842,
+       "end": 845
+      },
+      {
+       "word": "stop",
+       "start": 847,
+       "end": 855
+      },
+      {
+       "word": "your",
+       "start": 856,
+       "end": 860
+      },
+      {
+       "word": "experiment.",
+       "start": 861,
+       "end": 879
+      },
+      {
+       "word": "Only",
+       "start": 886,
+       "end": 893
+      },
+      {
+       "word": "a",
+       "start": 894,
+       "end": 895
+      },
+      {
+       "word": "human",
+       "start": 897,
+       "end": 907
+      },
+      {
+       "word": "can",
+       "start": 909,
+       "end": 912
+      },
+      {
+       "word": "ship",
+       "start": 914,
+       "end": 919
+      },
+      {
+       "word": "it.",
+       "start": 921,
+       "end": 935
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flagsmith",
+   "from": 1050,
+   "durationInFrames": 480,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Flagsmith runs the experiment. Multivariate flags with remote config. Assignment and exposures through the official SDK. Events, ten metrics, and its own results. All on self-hosted, open source Flagsmith, driven by the CLI.",
+     "file": "audio/vo/flagsmith_0.mp3",
+     "startFrame": 1062,
+     "durationFrames": 432,
+     "words": [
+      {
+       "word": "Flagsmith",
+       "start": 1062,
+       "end": 1079
+      },
+      {
+       "word": "runs",
+       "start": 1081,
+       "end": 1087
+      },
+      {
+       "word": "the",
+       "start": 1088,
+       "end": 1090
+      },
+      {
+       "word": "experiment.",
+       "start": 1092,
+       "end": 1109
+      },
+      {
+       "word": "Multivariate",
+       "start": 1111,
+       "end": 1132
+      },
+      {
+       "word": "flags",
+       "start": 1133,
+       "end": 1142
+      },
+      {
+       "word": "with",
+       "start": 1144,
+       "end": 1147
+      },
+      {
+       "word": "remote",
+       "start": 1149,
+       "end": 1157
+      },
+      {
+       "word": "config.",
+       "start": 1158,
+       "end": 1178
+      },
+      {
+       "word": "Assignment",
+       "start": 1185,
+       "end": 1200
+      },
+      {
+       "word": "and",
+       "start": 1201,
+       "end": 1203
+      },
+      {
+       "word": "exposures",
+       "start": 1204,
+       "end": 1220
+      },
+      {
+       "word": "through",
+       "start": 1221,
+       "end": 1226
+      },
+      {
+       "word": "the",
+       "start": 1227,
+       "end": 1229
+      },
+      {
+       "word": "official",
+       "start": 1230,
+       "end": 1240
+      },
+      {
+       "word": "SDK.",
+       "start": 1242,
+       "end": 1267
+      },
+      {
+       "word": "Events,",
+       "start": 1276,
+       "end": 1290
+      },
+      {
+       "word": "ten",
+       "start": 1292,
+       "end": 1298
+      },
+      {
+       "word": "metrics,",
+       "start": 1300,
+       "end": 1316
+      },
+      {
+       "word": "and",
+       "start": 1316,
+       "end": 1321
+      },
+      {
+       "word": "its",
+       "start": 1323,
+       "end": 1326
+      },
+      {
+       "word": "own",
+       "start": 1327,
+       "end": 1331
+      },
+      {
+       "word": "results.",
+       "start": 1332,
+       "end": 1350
+      },
+      {
+       "word": "All",
+       "start": 1368,
+       "end": 1374
+      },
+      {
+       "word": "on",
+       "start": 1376,
+       "end": 1379
+      },
+      {
+       "word": "self-hosted,",
+       "start": 1381,
+       "end": 1401
+      },
+      {
+       "word": "open",
+       "start": 1402,
+       "end": 1411
+      },
+      {
+       "word": "source",
+       "start": 1412,
+       "end": 1420
+      },
+      {
+       "word": "Flagsmith,",
+       "start": 1421,
+       "end": 1442
+      },
+      {
+       "word": "driven",
+       "start": 1445,
+       "end": 1454
+      },
+      {
+       "word": "by",
+       "start": 1456,
+       "end": 1459
+      },
+      {
+       "word": "the",
+       "start": 1460,
+       "end": 1463
+      },
+      {
+       "word": "CLI.",
+       "start": 1464,
+       "end": 1494
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "storefront",
+   "from": 1530,
+   "durationInFrames": 480,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Here is the app under test. Every visitor is a real Flagsmith identity, and the arm comes back from the SDK. The concierge is a live model. The flag picks its prompt, and the time each answer takes is the latency Flagsmith receives.",
+     "file": "audio/vo/storefront_0.mp3",
+     "startFrame": 1542,
+     "durationFrames": 414,
+     "words": [
+      {
+       "word": "Here",
+       "start": 1542,
+       "end": 1548
+      },
+      {
+       "word": "is",
+       "start": 1549,
+       "end": 1551
+      },
+      {
+       "word": "the",
+       "start": 1552,
+       "end": 1554
+      },
+      {
+       "word": "app",
+       "start": 1556,
+       "end": 1561
+      },
+      {
+       "word": "under",
+       "start": 1563,
+       "end": 1568
+      },
+      {
+       "word": "test.",
+       "start": 1570,
+       "end": 1585
+      },
+      {
+       "word": "Every",
+       "start": 1592,
+       "end": 1599
+      },
+      {
+       "word": "visitor",
+       "start": 1601,
+       "end": 1611
+      },
+      {
+       "word": "is",
+       "start": 1612,
+       "end": 1614
+      },
+      {
+       "word": "a",
+       "start": 1616,
+       "end": 1616
+      },
+      {
+       "word": "real",
+       "start": 1618,
+       "end": 1623
+      },
+      {
+       "word": "Flagsmith",
+       "start": 1625,
+       "end": 1643
+      },
+      {
+       "word": "identity,",
+       "start": 1645,
+       "end": 1664
+      },
+      {
+       "word": "and",
+       "start": 1668,
+       "end": 1673
+      },
+      {
+       "word": "the",
+       "start": 1674,
+       "end": 1676
+      },
+      {
+       "word": "arm",
+       "start": 1678,
+       "end": 1683
+      },
+      {
+       "word": "comes",
+       "start": 1684,
+       "end": 1690
+      },
+      {
+       "word": "back",
+       "start": 1692,
+       "end": 1698
+      },
+      {
+       "word": "from",
+       "start": 1700,
+       "end": 1703
+      },
+      {
+       "word": "the",
+       "start": 1705,
+       "end": 1707
+      },
+      {
+       "word": "SDK.",
+       "start": 1709,
+       "end": 1732
+      },
+      {
+       "word": "The",
+       "start": 1738,
+       "end": 1742
+      },
+      {
+       "word": "concierge",
+       "start": 1743,
+       "end": 1759
+      },
+      {
+       "word": "is",
+       "start": 1760,
+       "end": 1762
+      },
+      {
+       "word": "a",
+       "start": 1764,
+       "end": 1765
+      },
+      {
+       "word": "live",
+       "start": 1766,
+       "end": 1775
+      },
+      {
+       "word": "model.",
+       "start": 1777,
+       "end": 1790
+      },
+      {
+       "word": "The",
+       "start": 1800,
+       "end": 1803
+      },
+      {
+       "word": "flag",
+       "start": 1805,
+       "end": 1812
+      },
+      {
+       "word": "picks",
+       "start": 1814,
+       "end": 1820
+      },
+      {
+       "word": "its",
+       "start": 1821,
+       "end": 1824
+      },
+      {
+       "word": "prompt,",
+       "start": 1826,
+       "end": 1841
+      },
+      {
+       "word": "and",
+       "start": 1841,
+       "end": 1846
+      },
+      {
+       "word": "the",
+       "start": 1847,
+       "end": 1849
+      },
+      {
+       "word": "time",
+       "start": 1851,
+       "end": 1859
+      },
+      {
+       "word": "each",
+       "start": 1860,
+       "end": 1866
+      },
+      {
+       "word": "answer",
+       "start": 1868,
+       "end": 1876
+      },
+      {
+       "word": "takes",
+       "start": 1877,
+       "end": 1885
+      },
+      {
+       "word": "is",
+       "start": 1888,
+       "end": 1893
+      },
+      {
+       "word": "the",
+       "start": 1895,
+       "end": 1897
+      },
+      {
+       "word": "latency",
+       "start": 1899,
+       "end": 1911
+      },
+      {
+       "word": "Flagsmith",
+       "start": 1913,
+       "end": 1929
+      },
+      {
+       "word": "receives.",
+       "start": 1931,
+       "end": 1956
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "live",
+   "from": 2010,
+   "durationInFrames": 420,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Send traffic, and Flagr keeps its own live read between Flagsmith's refreshes. Solid marks are Flagsmith. Hollow marks are Flagr. The exposure counts match, arm for arm.",
+     "file": "audio/vo/live_0.mp3",
+     "startFrame": 2022,
+     "durationFrames": 370,
+     "words": [
+      {
+       "word": "Send",
+       "start": 2022,
+       "end": 2030
+      },
+      {
+       "word": "traffic,",
+       "start": 2031,
+       "end": 2045
+      },
+      {
+       "word": "and",
+       "start": 2045,
+       "end": 2048
+      },
+      {
+       "word": "Flagr",
+       "start": 2050,
+       "end": 2062
+      },
+      {
+       "word": "keeps",
+       "start": 2065,
+       "end": 2072
+      },
+      {
+       "word": "its",
+       "start": 2074,
+       "end": 2077
+      },
+      {
+       "word": "own",
+       "start": 2079,
+       "end": 2083
+      },
+      {
+       "word": "live",
+       "start": 2085,
+       "end": 2092
+      },
+      {
+       "word": "read",
+       "start": 2093,
+       "end": 2098
+      },
+      {
+       "word": "between",
+       "start": 2099,
+       "end": 2108
+      },
+      {
+       "word": "Flagsmith's",
+       "start": 2109,
+       "end": 2128
+      },
+      {
+       "word": "refreshes.",
+       "start": 2130,
+       "end": 2153
+      },
+      {
+       "word": "Solid",
+       "start": 2174,
+       "end": 2186
+      },
+      {
+       "word": "marks",
+       "start": 2187,
+       "end": 2197
+      },
+      {
+       "word": "are",
+       "start": 2199,
+       "end": 2205
+      },
+      {
+       "word": "Flagsmith.",
+       "start": 2208,
+       "end": 2235
+      },
+      {
+       "word": "Hollow",
+       "start": 2245,
+       "end": 2254
+      },
+      {
+       "word": "marks",
+       "start": 2255,
+       "end": 2264
+      },
+      {
+       "word": "are",
+       "start": 2267,
+       "end": 2274
+      },
+      {
+       "word": "Flagr.",
+       "start": 2276,
+       "end": 2295
+      },
+      {
+       "word": "The",
+       "start": 2307,
+       "end": 2310
+      },
+      {
+       "word": "exposure",
+       "start": 2312,
+       "end": 2327
+      },
+      {
+       "word": "counts",
+       "start": 2329,
+       "end": 2338
+      },
+      {
+       "word": "match,",
+       "start": 2340,
+       "end": 2356
+      },
+      {
+       "word": "arm",
+       "start": 2358,
+       "end": 2366
+      },
+      {
+       "word": "for",
+       "start": 2369,
+       "end": 2372
+      },
+      {
+       "word": "arm.",
+       "start": 2374,
+       "end": 2391
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stop",
+   "from": 2430,
+   "durationInFrames": 510,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Now break something. A real Flagsmith flag adds a delay to one agent, and its answers time out. The sentinel sees it on the next request, not the next refresh, and ends the experiment on control. Stopping is the one thing an agent may do alone.",
+     "file": "audio/vo/stop_0.mp3",
+     "startFrame": 2442,
+     "durationFrames": 471,
+     "words": [
+      {
+       "word": "Now",
+       "start": 2442,
+       "end": 2448
+      },
+      {
+       "word": "break",
+       "start": 2450,
+       "end": 2458
+      },
+      {
+       "word": "something.",
+       "start": 2460,
+       "end": 2477
+      },
+      {
+       "word": "A",
+       "start": 2482,
+       "end": 2484
+      },
+      {
+       "word": "real",
+       "start": 2487,
+       "end": 2493
+      },
+      {
+       "word": "Flagsmith",
+       "start": 2496,
+       "end": 2517
+      },
+      {
+       "word": "flag",
+       "start": 2519,
+       "end": 2533
+      },
+      {
+       "word": "adds",
+       "start": 2535,
+       "end": 2541
+      },
+      {
+       "word": "a",
+       "start": 2542,
+       "end": 2543
+      },
+      {
+       "word": "delay",
+       "start": 2545,
+       "end": 2555
+      },
+      {
+       "word": "to",
+       "start": 2557,
+       "end": 2559
+      },
+      {
+       "word": "one",
+       "start": 2563,
+       "end": 2568
+      },
+      {
+       "word": "agent,",
+       "start": 2569,
+       "end": 2584
+      },
+      {
+       "word": "and",
+       "start": 2589,
+       "end": 2593
+      },
+      {
+       "word": "its",
+       "start": 2594,
+       "end": 2598
+      },
+      {
+       "word": "answers",
+       "start": 2599,
+       "end": 2609
+      },
+      {
+       "word": "time",
+       "start": 2611,
+       "end": 2618
+      },
+      {
+       "word": "out.",
+       "start": 2619,
+       "end": 2629
+      },
+      {
+       "word": "The",
+       "start": 2647,
+       "end": 2651
+      },
+      {
+       "word": "sentinel",
+       "start": 2653,
+       "end": 2665
+      },
+      {
+       "word": "sees",
+       "start": 2668,
+       "end": 2675
+      },
+      {
+       "word": "it",
+       "start": 2676,
+       "end": 2678
+      },
+      {
+       "word": "on",
+       "start": 2680,
+       "end": 2682
+      },
+      {
+       "word": "the",
+       "start": 2683,
+       "end": 2685
+      },
+      {
+       "word": "next",
+       "start": 2687,
+       "end": 2692
+      },
+      {
+       "word": "request,",
+       "start": 2693,
+       "end": 2714
+      },
+      {
+       "word": "not",
+       "start": 2719,
+       "end": 2724
+      },
+      {
+       "word": "the",
+       "start": 2725,
+       "end": 2727
+      },
+      {
+       "word": "next",
+       "start": 2728,
+       "end": 2734
+      },
+      {
+       "word": "refresh,",
+       "start": 2735,
+       "end": 2756
+      },
+      {
+       "word": "and",
+       "start": 2761,
+       "end": 2766
+      },
+      {
+       "word": "ends",
+       "start": 2768,
+       "end": 2774
+      },
+      {
+       "word": "the",
+       "start": 2775,
+       "end": 2777
+      },
+      {
+       "word": "experiment",
+       "start": 2778,
+       "end": 2792
+      },
+      {
+       "word": "on",
+       "start": 2794,
+       "end": 2797
+      },
+      {
+       "word": "control.",
+       "start": 2799,
+       "end": 2820
+      },
+      {
+       "word": "Stopping",
+       "start": 2829,
+       "end": 2842
+      },
+      {
+       "word": "is",
+       "start": 2843,
+       "end": 2845
+      },
+      {
+       "word": "the",
+       "start": 2846,
+       "end": 2848
+      },
+      {
+       "word": "one",
+       "start": 2851,
+       "end": 2857
+      },
+      {
+       "word": "thing",
+       "start": 2859,
+       "end": 2866
+      },
+      {
+       "word": "an",
+       "start": 2867,
+       "end": 2869
+      },
+      {
+       "word": "agent",
+       "start": 2871,
+       "end": 2881
+      },
+      {
+       "word": "may",
+       "start": 2882,
+       "end": 2884
+      },
+      {
+       "word": "do",
+       "start": 2886,
+       "end": 2889
+      },
+      {
+       "word": "alone.",
+       "start": 2891,
+       "end": 2913
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reason",
+   "from": 2940,
+   "durationInFrames": 481,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Both agents reason with a model on 0G Compute, inside limits written in code. Shown a winner that also raised payment errors, the autopilot said wait, and explained why. A crossed limit stops the test, whatever the model says.",
+     "file": "audio/vo/reason_0.mp3",
+     "startFrame": 2952,
+     "durationFrames": 453,
+     "words": [
+      {
+       "word": "Both",
+       "start": 2952,
+       "end": 2961
+      },
+      {
+       "word": "agents",
+       "start": 2963,
+       "end": 2974
+      },
+      {
+       "word": "reason",
+       "start": 2976,
+       "end": 2986
+      },
+      {
+       "word": "with",
+       "start": 2988,
+       "end": 2992
+      },
+      {
+       "word": "a",
+       "start": 2993,
+       "end": 2994
+      },
+      {
+       "word": "model",
+       "start": 2995,
+       "end": 3005
+      },
+      {
+       "word": "on",
+       "start": 3007,
+       "end": 3013
+      },
+      {
+       "word": "0G",
+       "start": 3015,
+       "end": 3027
+      },
+      {
+       "word": "Compute,",
+       "start": 3030,
+       "end": 3048
+      },
+      {
+       "word": "inside",
+       "start": 3054,
+       "end": 3069
+      },
+      {
+       "word": "limits",
+       "start": 3071,
+       "end": 3081
+      },
+      {
+       "word": "written",
+       "start": 3082,
+       "end": 3089
+      },
+      {
+       "word": "in",
+       "start": 3090,
+       "end": 3091
+      },
+      {
+       "word": "code.",
+       "start": 3094,
+       "end": 3108
+      },
+      {
+       "word": "Shown",
+       "start": 3121,
+       "end": 3129
+      },
+      {
+       "word": "a",
+       "start": 3130,
+       "end": 3131
+      },
+      {
+       "word": "winner",
+       "start": 3132,
+       "end": 3140
+      },
+      {
+       "word": "that",
+       "start": 3141,
+       "end": 3145
+      },
+      {
+       "word": "also",
+       "start": 3147,
+       "end": 3154
+      },
+      {
+       "word": "raised",
+       "start": 3157,
+       "end": 3163
+      },
+      {
+       "word": "payment",
+       "start": 3165,
+       "end": 3175
+      },
+      {
+       "word": "errors,",
+       "start": 3176,
+       "end": 3193
+      },
+      {
+       "word": "the",
+       "start": 3199,
+       "end": 3202
+      },
+      {
+       "word": "autopilot",
+       "start": 3204,
+       "end": 3219
+      },
+      {
+       "word": "said",
+       "start": 3221,
+       "end": 3227
+      },
+      {
+       "word": "wait,",
+       "start": 3234,
+       "end": 3248
+      },
+      {
+       "word": "and",
+       "start": 3253,
+       "end": 3258
+      },
+      {
+       "word": "explained",
+       "start": 3260,
+       "end": 3273
+      },
+      {
+       "word": "why.",
+       "start": 3274,
+       "end": 3288
+      },
+      {
+       "word": "A",
+       "start": 3300,
+       "end": 3302
+      },
+      {
+       "word": "crossed",
+       "start": 3304,
+       "end": 3315
+      },
+      {
+       "word": "limit",
+       "start": 3316,
+       "end": 3324
+      },
+      {
+       "word": "stops",
+       "start": 3325,
+       "end": 3335
+      },
+      {
+       "word": "the",
+       "start": 3337,
+       "end": 3340
+      },
+      {
+       "word": "test,",
+       "start": 3341,
+       "end": 3357
+      },
+      {
+       "word": "whatever",
+       "start": 3362,
+       "end": 3372
+      },
+      {
+       "word": "the",
+       "start": 3373,
+       "end": 3375
+      },
+      {
+       "word": "model",
+       "start": 3376,
+       "end": 3384
+      },
+      {
+       "word": "says.",
+       "start": 3386,
+       "end": 3405
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "from": 3421,
+   "durationInFrames": 651,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Shipping takes three keys. Flagr's live read. Flagsmith's own result, at ninety-five percent or more. And a human holding the operator token. An agent approving itself is refused. With all three, Flagr runs the exact Flagsmith CLI command, and Flagsmith serves the winner to everyone.",
+     "file": "audio/vo/gate_0.mp3",
+     "startFrame": 3433,
+     "durationFrames": 623,
+     "words": [
+      {
+       "word": "Shipping",
+       "start": 3433,
+       "end": 3444
+      },
+      {
+       "word": "takes",
+       "start": 3446,
+       "end": 3453
+      },
+      {
+       "word": "three",
+       "start": 3455,
+       "end": 3463
+      },
+      {
+       "word": "keys.",
+       "start": 3465,
+       "end": 3482
+      },
+      {
+       "word": "Flagr's",
+       "start": 3492,
+       "end": 3509
+      },
+      {
+       "word": "live",
+       "start": 3512,
+       "end": 3522
+      },
+      {
+       "word": "read.",
+       "start": 3523,
+       "end": 3536
+      },
+      {
+       "word": "Flagsmith's",
+       "start": 3546,
+       "end": 3566
+      },
+      {
+       "word": "own",
+       "start": 3568,
+       "end": 3575
+      },
+      {
+       "word": "result,",
+       "start": 3577,
+       "end": 3595
+      },
+      {
+       "word": "at",
+       "start": 3601,
+       "end": 3606
+      },
+      {
+       "word": "ninety-five",
+       "start": 3608,
+       "end": 3624
+      },
+      {
+       "word": "percent",
+       "start": 3625,
+       "end": 3634
+      },
+      {
+       "word": "or",
+       "start": 3635,
+       "end": 3637
+      },
+      {
+       "word": "more.",
+       "start": 3639,
+       "end": 3650
+      },
+      {
+       "word": "And",
+       "start": 3663,
+       "end": 3670
+      },
+      {
+       "word": "a",
+       "start": 3671,
+       "end": 3672
+      },
+      {
+       "word": "human",
+       "start": 3674,
+       "end": 3682
+      },
+      {
+       "word": "holding",
+       "start": 3683,
+       "end": 3690
+      },
+      {
+       "word": "the",
+       "start": 3692,
+       "end": 3694
+      },
+      {
+       "word": "operator",
+       "start": 3696,
+       "end": 3708
+      },
+      {
+       "word": "token.",
+       "start": 3710,
+       "end": 3724
+      },
+      {
+       "word": "An",
+       "start": 3737,
+       "end": 3742
+      },
+      {
+       "word": "agent",
+       "start": 3744,
+       "end": 3756
+      },
+      {
+       "word": "approving",
+       "start": 3757,
+       "end": 3770
+      },
+      {
+       "word": "itself",
+       "start": 3772,
+       "end": 3783
+      },
+      {
+       "word": "is",
+       "start": 3787,
+       "end": 3793
+      },
+      {
+       "word": "refused.",
+       "start": 3796,
+       "end": 3819
+      },
+      {
+       "word": "With",
+       "start": 3827,
+       "end": 3833
+      },
+      {
+       "word": "all",
+       "start": 3834,
+       "end": 3838
+      },
+      {
+       "word": "three,",
+       "start": 3841,
+       "end": 3858
+      },
+      {
+       "word": "Flagr",
+       "start": 3864,
+       "end": 3875
+      },
+      {
+       "word": "runs",
+       "start": 3877,
+       "end": 3887
+      },
+      {
+       "word": "the",
+       "start": 3889,
+       "end": 3892
+      },
+      {
+       "word": "exact",
+       "start": 3894,
+       "end": 3907
+      },
+      {
+       "word": "Flagsmith",
+       "start": 3908,
+       "end": 3926
+      },
+      {
+       "word": "CLI",
+       "start": 3928,
+       "end": 3944
+      },
+      {
+       "word": "command,",
+       "start": 3947,
+       "end": 3964
+      },
+      {
+       "word": "and",
+       "start": 3971,
+       "end": 3977
+      },
+      {
+       "word": "Flagsmith",
+       "start": 3979,
+       "end": 3996
+      },
+      {
+       "word": "serves",
+       "start": 3998,
+       "end": 4009
+      },
+      {
+       "word": "the",
+       "start": 4010,
+       "end": 4013
+      },
+      {
+       "word": "winner",
+       "start": 4014,
+       "end": 4022
+      },
+      {
+       "word": "to",
+       "start": 4024,
+       "end": 4026
+      },
+      {
+       "word": "everyone.",
+       "start": 4030,
+       "end": 4056
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "skill",
+   "from": 4072,
+   "durationInFrames": 482,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "The same job ships as an Agent Skill for the Flagsmith CLI. A whole experiment in thirteen commands, and six hundred and fifty-nine tokens of output. In measured runs, about a third of what raw CLI calls used, or less.",
+     "file": "audio/vo/skill_0.mp3",
+     "startFrame": 4084,
+     "durationFrames": 455,
+     "words": [
+      {
+       "word": "The",
+       "start": 4084,
+       "end": 4089
+      },
+      {
+       "word": "same",
+       "start": 4090,
+       "end": 4096
+      },
+      {
+       "word": "job",
+       "start": 4098,
+       "end": 4105
+      },
+      {
+       "word": "ships",
+       "start": 4106,
+       "end": 4116
+      },
+      {
+       "word": "as",
+       "start": 4117,
+       "end": 4123
+      },
+      {
+       "word": "an",
+       "start": 4124,
+       "end": 4126
+      },
+      {
+       "word": "Agent",
+       "start": 4128,
+       "end": 4137
+      },
+      {
+       "word": "Skill",
+       "start": 4138,
+       "end": 4148
+      },
+      {
+       "word": "for",
+       "start": 4151,
+       "end": 4154
+      },
+      {
+       "word": "the",
+       "start": 4155,
+       "end": 4158
+      },
+      {
+       "word": "Flagsmith",
+       "start": 4159,
+       "end": 4176
+      },
+      {
+       "word": "CLI.",
+       "start": 4177,
+       "end": 4202
+      },
+      {
+       "word": "A",
+       "start": 4214,
+       "end": 4216
+      },
+      {
+       "word": "whole",
+       "start": 4218,
+       "end": 4224
+      },
+      {
+       "word": "experiment",
+       "start": 4225,
+       "end": 4243
+      },
+      {
+       "word": "in",
+       "start": 4245,
+       "end": 4247
+      },
+      {
+       "word": "thirteen",
+       "start": 4249,
+       "end": 4261
+      },
+      {
+       "word": "commands,",
+       "start": 4263,
+       "end": 4281
+      },
+      {
+       "word": "and",
+       "start": 4286,
+       "end": 4292
+      },
+      {
+       "word": "six",
+       "start": 4294,
+       "end": 4300
+      },
+      {
+       "word": "hundred",
+       "start": 4302,
+       "end": 4309
+      },
+      {
+       "word": "and",
+       "start": 4310,
+       "end": 4312
+      },
+      {
+       "word": "fifty-nine",
+       "start": 4314,
+       "end": 4328
+      },
+      {
+       "word": "tokens",
+       "start": 4330,
+       "end": 4340
+      },
+      {
+       "word": "of",
+       "start": 4341,
+       "end": 4343
+      },
+      {
+       "word": "output.",
+       "start": 4345,
+       "end": 4361
+      },
+      {
+       "word": "In",
+       "start": 4382,
+       "end": 4386
+      },
+      {
+       "word": "measured",
+       "start": 4387,
+       "end": 4397
+      },
+      {
+       "word": "runs,",
+       "start": 4399,
+       "end": 4413
+      },
+      {
+       "word": "about",
+       "start": 4421,
+       "end": 4428
+      },
+      {
+       "word": "a",
+       "start": 4429,
+       "end": 4430
+      },
+      {
+       "word": "third",
+       "start": 4432,
+       "end": 4439
+      },
+      {
+       "word": "of",
+       "start": 4440,
+       "end": 4442
+      },
+      {
+       "word": "what",
+       "start": 4443,
+       "end": 4448
+      },
+      {
+       "word": "raw",
+       "start": 4450,
+       "end": 4457
+      },
+      {
+       "word": "CLI",
+       "start": 4458,
+       "end": 4474
+      },
+      {
+       "word": "calls",
+       "start": 4478,
+       "end": 4488
+      },
+      {
+       "word": "used,",
+       "start": 4493,
+       "end": 4508
+      },
+      {
+       "word": "or",
+       "start": 4511,
+       "end": 4516
+      },
+      {
+       "word": "less.",
+       "start": 4518,
+       "end": 4538
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "from": 4554,
+   "durationInFrames": 330,
+   "lines": [
+    {
+     "voice": "narrator",
+     "text": "Flagr. Agents can stop. Humans ship. Open source, on Flagsmith.",
+     "file": "audio/vo/close_0.mp3",
+     "startFrame": 4566,
+     "durationFrames": 140,
+     "words": [
+      {
+       "word": "Flagr.",
+       "start": 4566,
+       "end": 4586
+      },
+      {
+       "word": "Agents",
+       "start": 4592,
+       "end": 4604
+      },
+      {
+       "word": "can",
+       "start": 4605,
+       "end": 4608
+      },
+      {
+       "word": "stop.",
+       "start": 4610,
+       "end": 4621
+      },
+      {
+       "word": "Humans",
+       "start": 4621,
+       "end": 4632
+      },
+      {
+       "word": "ship.",
+       "start": 4633,
+       "end": 4643
+      },
+      {
+       "word": "Open",
+       "start": 4644,
+       "end": 4653
+      },
+      {
+       "word": "source,",
+       "start": 4656,
+       "end": 4667
+      },
+      {
+       "word": "on",
+       "start": 4668,
+       "end": 4672
+      },
+      {
+       "word": "Flagsmith.",
+       "start": 4674,
+       "end": 4705
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

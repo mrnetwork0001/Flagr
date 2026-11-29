@@ -13,3 +13,10 @@ flagsmith.json
 .env
 .DS_Store
 *.log
+
+# The demo film (video/): generated media and dependencies
+video/node_modules/
+video/out/
+video/.cache/
+video/public/footage/
+video/public/stills/

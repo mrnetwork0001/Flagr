@@ -1,0 +1,219 @@
+{
+ "storefront": {
+  "file": "footage/storefront.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 1340,
+  "marks": {
+   "storefront.visitor": 54,
+   "storefront.type": 214,
+   "storefront.ask": 376,
+   "storefront.answer": 1035,
+   "storefront.accept": 1247
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · storefront",
+  "rects": {
+   "visitors": {
+    "x": 288,
+    "y": 252,
+    "w": 960,
+    "h": 75
+   },
+   "checkout": {
+    "x": 288,
+    "y": 351,
+    "w": 413,
+    "h": 457
+   },
+   "concierge": {
+    "x": 1155,
+    "y": 351,
+    "w": 413,
+    "h": 457
+   }
+  }
+ },
+ "risky": {
+  "file": "footage/risky.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 6164,
+  "marks": {
+   "risky.decided": 5846
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · experiments",
+  "rects": {
+   "log": {
+    "x": 1216,
+    "y": 125,
+    "w": 352,
+    "h": 804
+   },
+   "results": {
+    "x": 288,
+    "y": 606,
+    "w": 888,
+    "h": 385
+   }
+  }
+ },
+ "cli": {
+  "file": "footage/cli.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 401,
+  "marks": {
+   "cli.read": 44,
+   "cli.write": 184
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · flagsmith cli",
+  "rects": {}
+ },
+ "fault": {
+  "file": "footage/fault.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 5078,
+  "marks": {
+   "fault.done": 4812,
+   "fault.on": 382
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · experiments",
+  "rects": {
+   "signoff": {
+    "x": 1216,
+    "y": 125,
+    "w": 352,
+    "h": 804
+   },
+   "log": {
+    "x": 1216,
+    "y": 125,
+    "w": 352,
+    "h": 804
+   }
+  }
+ },
+ "gate": {
+  "file": "footage/gate.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 2346,
+  "marks": {
+   "gate.agent": 44,
+   "gate.notoken": 158,
+   "gate.waiting": 270,
+   "gate.approved": 2078
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · sign-off",
+  "cr": "CR-2042",
+  "feature": "exp_pricing_packaging_engine",
+  "rects": {
+   "slip": {
+    "x": 1216,
+    "y": 247,
+    "w": 352,
+    "h": 503
+   },
+   "signoff": {
+    "x": 1216,
+    "y": 125,
+    "w": 352,
+    "h": 804
+   },
+   "notice": null
+  }
+ },
+ "landing": {
+  "file": "footage/landing.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 716,
+  "marks": {
+   "landing.board": 104,
+   "landing.decision": 561
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech",
+  "rects": {
+   "decision": {
+    "x": 88,
+    "y": 507,
+    "w": 1424,
+    "h": 49
+   },
+   "strip": {
+    "x": 88,
+    "y": 403,
+    "w": 1424,
+    "h": 104
+   }
+  }
+ },
+ "live": {
+  "file": "footage/live.mp4",
+  "width": 3200,
+  "height": 1800,
+  "durationFrames": 1314,
+  "marks": {
+   "live.sent1": 827,
+   "live.sent2": 834,
+   "live.results": 1104
+  },
+  "deviceScale": 2,
+  "viewport": {
+   "w": 1600,
+   "h": 900
+  },
+  "url": "flagr.mrnetwork.tech/app · experiments",
+  "rects": {
+   "traffic": {
+    "x": 288,
+    "y": -21,
+    "w": 888,
+    "h": 149
+   },
+   "results": {
+    "x": 288,
+    "y": 168,
+    "w": 888,
+    "h": 318
+   },
+   "signoff": {
+    "x": 1216,
+    "y": 64,
+    "w": 352,
+    "h": 804
+   }
+  }
+ }
+}

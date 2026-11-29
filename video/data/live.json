@@ -1,0 +1,3279 @@
+{
+ "storefront": {
+  "at": "2026-11-29T09:24:19.813Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 0,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": []
+  },
+  "totals": {
+   "exposures": 6,
+   "tracked_events": 2,
+   "change_requests": 0
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 1,
+    "exposures": 2,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 33,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 34.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.6,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 38,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 49.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 51.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 36.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 67,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 66.6,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 2,
+    "exposures": 2,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.1,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "RUNNING",
+    "flagsmithExperiment": 3,
+    "exposures": 2,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 20003,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 100,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 84.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   }
+  ],
+  "changeRequests": [],
+  "log": []
+ },
+ "risky": {
+  "at": "2026-11-29T09:43:58.005Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 9,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": [
+    {
+     "role": "sentinel",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.203Z",
+     "decision": "watch",
+     "rationale": "Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+     "latency_ms": 7200,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.204Z",
+     "decision": "wait",
+     "rationale": "The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+     "latency_ms": 5520,
+     "error": null
+    }
+   ]
+  },
+  "totals": {
+   "exposures": 360,
+   "tracked_events": 1278,
+   "change_requests": 0
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 4,
+    "exposures": 360,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 21.3,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 33.33,
+       "chanceLive": 98.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 29.91,
+       "chanceLive": 93.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 24.76,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 55.78,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 41.29,
+       "chanceLive": 98.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 2673.98,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 7529.86,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 4831.11,
+       "chanceLive": 99.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 2.19,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 3.64,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 2.89,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 3.7,
+       "chanceLive": 2.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 0,
+       "chanceLive": 53,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 5,
+    "exposures": 0,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 51,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 36.9,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "RUNNING",
+    "flagsmithExperiment": 6,
+    "exposures": 0,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 49.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 49.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 37.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 38.2,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 49.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   }
+  ],
+  "changeRequests": [],
+  "log": [
+   {
+    "at": "2026-11-29T09:43:51.466Z",
+    "actor": "@flagr-sentinel",
+    "action": "SENTINEL_KEEPS_WATCHING",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:43:49.788Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:40:28.222Z",
+    "actor": "flagr-operator",
+    "action": "NEW_EXPERIMENT_ROUND",
+    "feature": "*",
+    "details": "Started new Flagsmith experiments: exp_checkout_architecture -> experiment 4, exp_pricing_packaging_engine -> experiment 5, exp_ai_concierge_strategy -> experiment 6.",
+    "command": null
+   }
+  ]
+ },
+ "live": {
+  "at": "2026-11-29T09:47:46.636Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 1887,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": [
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:47:31.769Z",
+     "decision": "wait",
+     "rationale": "The sample ratio p-value is 0.0056 and exposures are 149/202/189 against an intended 34/33/33 split, so assignment looks broken and the 40.1% purchase-rate lift for variant_a_ai_drawer (97.8% chance to beat control) can't be trusted. Variant A's payment errors are also 2.48% versus 0% in control, with only a 3.7% chance of being better, which is under the 4.5% limit but trending the wrong way.",
+     "latency_ms": 4881,
+     "error": null
+    },
+    {
+     "role": "sentinel",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.203Z",
+     "decision": "watch",
+     "rationale": "Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+     "latency_ms": 7200,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.204Z",
+     "decision": "wait",
+     "rationale": "The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+     "latency_ms": 5520,
+     "error": null
+    }
+   ]
+  },
+  "totals": {
+   "exposures": 810,
+   "tracked_events": 2148,
+   "change_requests": 1
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 4,
+    "exposures": 540,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 149,
+       "observed": 24.16,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 202,
+       "observed": 34.16,
+       "chanceLive": 97.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 189,
+       "observed": 28.57,
+       "chanceLive": 81.6,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 149,
+       "observed": 28.08,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 202,
+       "observed": 57.08,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 189,
+       "observed": 39.36,
+       "chanceLive": 96.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 149,
+       "observed": 4184.62,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 202,
+       "observed": 11530.02,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 189,
+       "observed": 7439.61,
+       "chanceLive": 99.9,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 149,
+       "observed": 2.15,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 202,
+       "observed": 3.56,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 189,
+       "observed": 2.89,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 149,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 202,
+       "observed": 2.48,
+       "chanceLive": 3.7,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 189,
+       "observed": 0,
+       "chanceLive": 55.4,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 5,
+    "exposures": 180,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 95,
+       "observed": 22.11,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 85,
+       "observed": 32.94,
+       "chanceLive": 94.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 95,
+       "observed": 545.48,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 85,
+       "observed": 1012.78,
+       "chanceLive": 99.1,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "GUARDRAIL_HALTED",
+    "flagsmithExperiment": 6,
+    "exposures": 90,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 18.52,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 5,
+        "mean": 0.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 26.67,
+       "chanceLive": 75.9,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 8,
+        "mean": 0.2667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 0,
+       "chanceLive": 0.7,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 0,
+        "mean": 0,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 6961.19,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 187952,
+        "mean": 6961.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 3729.5,
+       "chanceLive": 96.8,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 111885,
+        "mean": 3729.5,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 20141.61,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 664673,
+        "mean": 20141.6061,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 25.93,
+       "chanceLive": 50,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 7,
+        "mean": 0.2593,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 6.67,
+       "chanceLive": 97.4,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 2,
+        "mean": 0.0667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 90.91,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 30,
+        "mean": 0.9091,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ]
+    },
+    "flagsmithAsOf": "2026-11-29T09:46:38.361652Z"
+   }
+  ],
+  "changeRequests": [
+   {
+    "id": "CR-2041",
+    "feature": "exp_ai_concierge_strategy",
+    "title": "Guardrail stop: exp_ai_concierge_strategy back to control",
+    "status": "AUTO_EXECUTED_GUARDRAIL",
+    "by": "@flagr-sentinel",
+    "reviewedBy": "@flagr-sentinel (automatic, control only)",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -",
+    "justification": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "agent": null,
+    "confirmation": null,
+    "execution": {
+     "exit_code": 0,
+     "stderr": "",
+     "duration_ms": 380.1,
+     "executed_at": "2026-11-29T09:46:38.526Z"
+    },
+    "createdAt": "2026-11-29T09:46:43.802Z"
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-11-29T09:47:36.739Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The sample ratio p-value is 0.0056 and exposures are 149/202/189 against an intended 34/33/33 split, so assignment looks broken and the 40.1% purchase-rate lift for variant_a_ai_drawer (97.8% chance to beat control) can't be trusted. Variant A's payment errors are also 2.48% versus 0% in control, with only a 3.7% chance of being better, which is under the 4.5% limit but trending the wrong way.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:46:43.802Z",
+    "actor": "@flagr-sentinel",
+    "action": "EXPERIMENT_ENDED_ON_CONTROL",
+    "feature": "exp_ai_concierge_strategy",
+    "details": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:46:38.060Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_DISABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is off in Flagsmith again.",
+    "command": "flagsmith flag disable flagr_concierge_fault --yes"
+   },
+   {
+    "at": "2026-11-29T09:44:18.425Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_ENABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is on in Flagsmith with a value of 18000: the upsell agent now waits that many milliseconds before every answer.",
+    "command": "flagsmith flag update flagr_concierge_fault --enable --value 18000 --type integer --yes"
+   },
+   {
+    "at": "2026-11-29T09:43:51.466Z",
+    "actor": "@flagr-sentinel",
+    "action": "SENTINEL_KEEPS_WATCHING",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:43:49.788Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:40:28.222Z",
+    "actor": "flagr-operator",
+    "action": "NEW_EXPERIMENT_ROUND",
+    "feature": "*",
+    "details": "Started new Flagsmith experiments: exp_checkout_architecture -> experiment 4, exp_pricing_packaging_engine -> experiment 5, exp_ai_concierge_strategy -> experiment 6.",
+    "command": null
+   }
+  ]
+ },
+ "fault": {
+  "at": "2026-11-29T09:46:53.975Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 1887,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": [
+    {
+     "role": "sentinel",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.203Z",
+     "decision": "watch",
+     "rationale": "Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+     "latency_ms": 7200,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.204Z",
+     "decision": "wait",
+     "rationale": "The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+     "latency_ms": 5520,
+     "error": null
+    }
+   ]
+  },
+  "totals": {
+   "exposures": 450,
+   "tracked_events": 1420,
+   "change_requests": 1
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 4,
+    "exposures": 360,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 21.3,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 33.33,
+       "chanceLive": 98.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 29.91,
+       "chanceLive": 93.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 24.76,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 55.78,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 41.29,
+       "chanceLive": 98.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 2673.98,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 7529.86,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 4831.11,
+       "chanceLive": 99.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 2.19,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 3.64,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 2.89,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 108,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 135,
+       "observed": 3.7,
+       "chanceLive": 2.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 117,
+       "observed": 0,
+       "chanceLive": 53,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 5,
+    "exposures": 0,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 51,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 36.9,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "GUARDRAIL_HALTED",
+    "flagsmithExperiment": 6,
+    "exposures": 90,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 18.52,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 5,
+        "mean": 0.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 26.67,
+       "chanceLive": 75.9,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 8,
+        "mean": 0.2667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 0,
+       "chanceLive": 0.7,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 0,
+        "mean": 0,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 6961.19,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 187952,
+        "mean": 6961.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 3729.5,
+       "chanceLive": 96.8,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 111885,
+        "mean": 3729.5,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 20141.61,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 664673,
+        "mean": 20141.6061,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 25.93,
+       "chanceLive": 50,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 7,
+        "mean": 0.2593,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 6.67,
+       "chanceLive": 97.4,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 2,
+        "mean": 0.0667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 90.91,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 30,
+        "mean": 0.9091,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ]
+    },
+    "flagsmithAsOf": "2026-11-29T09:46:38.361652Z"
+   }
+  ],
+  "changeRequests": [
+   {
+    "id": "CR-2041",
+    "feature": "exp_ai_concierge_strategy",
+    "title": "Guardrail stop: exp_ai_concierge_strategy back to control",
+    "status": "AUTO_EXECUTED_GUARDRAIL",
+    "by": "@flagr-sentinel",
+    "reviewedBy": "@flagr-sentinel (automatic, control only)",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -",
+    "justification": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "agent": null,
+    "confirmation": null,
+    "execution": {
+     "exit_code": 0,
+     "stderr": "",
+     "duration_ms": 380.1,
+     "executed_at": "2026-11-29T09:46:38.526Z"
+    },
+    "createdAt": "2026-11-29T09:46:43.802Z"
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-11-29T09:46:43.802Z",
+    "actor": "@flagr-sentinel",
+    "action": "EXPERIMENT_ENDED_ON_CONTROL",
+    "feature": "exp_ai_concierge_strategy",
+    "details": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:46:38.060Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_DISABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is off in Flagsmith again.",
+    "command": "flagsmith flag disable flagr_concierge_fault --yes"
+   },
+   {
+    "at": "2026-11-29T09:44:18.425Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_ENABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is on in Flagsmith with a value of 18000: the upsell agent now waits that many milliseconds before every answer.",
+    "command": "flagsmith flag update flagr_concierge_fault --enable --value 18000 --type integer --yes"
+   },
+   {
+    "at": "2026-11-29T09:43:51.466Z",
+    "actor": "@flagr-sentinel",
+    "action": "SENTINEL_KEEPS_WATCHING",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:43:49.788Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:40:28.222Z",
+    "actor": "flagr-operator",
+    "action": "NEW_EXPERIMENT_ROUND",
+    "feature": "*",
+    "details": "Started new Flagsmith experiments: exp_checkout_architecture -> experiment 4, exp_pricing_packaging_engine -> experiment 5, exp_ai_concierge_strategy -> experiment 6.",
+    "command": null
+   }
+  ]
+ },
+ "landing": {
+  "at": "2026-11-29T09:24:50.508Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 0,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": []
+  },
+  "totals": {
+   "exposures": 6,
+   "tracked_events": 2,
+   "change_requests": 0
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 1,
+    "exposures": 2,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 33,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 34.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.6,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 38,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 49.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 51.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 36.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 67,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 66.6,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 2,
+    "exposures": 2,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.1,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "RUNNING",
+    "flagsmithExperiment": 3,
+    "exposures": 2,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 20003,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 100,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 84.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   }
+  ],
+  "changeRequests": [],
+  "log": []
+ },
+ "cli": {
+  "at": "2026-11-29T09:25:09.583Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 0,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": []
+  },
+  "totals": {
+   "exposures": 6,
+   "tracked_events": 2,
+   "change_requests": 0
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 1,
+    "exposures": 2,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 33,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 34.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.6,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 38,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 49.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 51.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 37.8,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 36.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 67,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 66.6,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 2,
+    "exposures": 2,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.1,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 2,
+       "observed": 0,
+       "chanceLive": 25.8,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "RUNNING",
+    "flagsmithExperiment": 3,
+    "exposures": 2,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 20003,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 100,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 84.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   }
+  ],
+  "changeRequests": [],
+  "log": []
+ },
+ "gate": {
+  "at": "2026-11-29T09:50:41.655Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 4031,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": [
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:49:04.414Z",
+     "decision": "draft",
+     "rationale": "The AI drawer leads on purchase rate (32.82% vs 23.15%, 98.8% chance to beat control) and on order value ($54.92 vs $26.82). Every arm has at least 216 exposures against a minimum of 60, the sample ratio check passes (p=0.0504), and payment errors for the drawer (1.91%) are under the 4.5% limit, though the reviewer should watch them since control is at 0%.",
+     "latency_ms": 9999,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:49:04.415Z",
+     "decision": "draft",
+     "rationale": "Both arms are well above the 60-exposure minimum (168 control, 192 variant), and the sample ratio check is fine (p=0.2059). Upgrade rate is 35.42% against 16.67% (100% chance to beat control), contract value rises from $416.51 to $1,072.63, and no guardrail is breached.",
+     "latency_ms": 3974,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:47:31.769Z",
+     "decision": "wait",
+     "rationale": "The sample ratio p-value is 0.0056 and exposures are 149/202/189 against an intended 34/33/33 split, so assignment looks broken and the 40.1% purchase-rate lift for variant_a_ai_drawer (97.8% chance to beat control) can't be trusted. Variant A's payment errors are also 2.48% versus 0% in control, with only a 3.7% chance of being better, which is under the 4.5% limit but trending the wrong way.",
+     "latency_ms": 4881,
+     "error": null
+    },
+    {
+     "role": "sentinel",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.203Z",
+     "decision": "watch",
+     "rationale": "Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+     "latency_ms": 7200,
+     "error": null
+    },
+    {
+     "role": "autopilot",
+     "model": "claude-sonnet-5.5",
+     "provider": "0G Compute",
+     "decided_at": "2026-11-29T09:43:44.204Z",
+     "decision": "wait",
+     "rationale": "The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+     "latency_ms": 5520,
+     "error": null
+    }
+   ]
+  },
+  "totals": {
+   "exposures": 1170,
+   "tracked_events": 2844,
+   "change_requests": 3
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 4,
+    "exposures": 720,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 216,
+       "observed": 23.15,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_three_step",
+        "n": 216,
+        "sum": 50,
+        "mean": 0.2315,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 262,
+       "observed": 32.82,
+       "chanceLive": 98.8,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_ai_drawer",
+        "n": 262,
+        "sum": 86,
+        "mean": 0.3282,
+        "lift_pct": 41.8,
+        "ci_low_pct": -0.61,
+        "ci_high_pct": 84.21,
+        "chance_to_win_pct": 97.33
+       }
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 242,
+       "observed": 29.75,
+       "chanceLive": 94.5,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_one_click_trust",
+        "n": 242,
+        "sum": 72,
+        "mean": 0.2975,
+        "lift_pct": 28.53,
+        "ci_low_pct": -11.49,
+        "ci_high_pct": 68.55,
+        "chance_to_win_pct": 91.88
+       }
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 216,
+       "observed": 26.82,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_three_step",
+        "n": 216,
+        "sum": 5793.42,
+        "mean": 26.8214,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 262,
+       "observed": 54.92,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_ai_drawer",
+        "n": 262,
+        "sum": 14389.53,
+        "mean": 54.9219,
+        "lift_pct": 104.77,
+        "ci_low_pct": 43.24,
+        "ci_high_pct": 166.3,
+        "chance_to_win_pct": 99.96
+       }
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 242,
+       "observed": 40.68,
+       "chanceLive": 99.7,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_one_click_trust",
+        "n": 242,
+        "sum": 9845,
+        "mean": 40.6818,
+        "lift_pct": 51.68,
+        "ci_low_pct": 4.2,
+        "ci_high_pct": 99.15,
+        "chance_to_win_pct": 98.35
+       }
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 216,
+       "observed": 5793.42,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_three_step",
+        "n": 216,
+        "sum": 5793.42,
+        "mean": 26.8214,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 262,
+       "observed": 14389.53,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_ai_drawer",
+        "n": 262,
+        "sum": 14389.53,
+        "mean": 54.9219,
+        "lift_pct": 104.77,
+        "ci_low_pct": 43.24,
+        "ci_high_pct": 166.3,
+        "chance_to_win_pct": 99.96
+       }
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 242,
+       "observed": 9845,
+       "chanceLive": 99.9,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_one_click_trust",
+        "n": 242,
+        "sum": 9845,
+        "mean": 40.6818,
+        "lift_pct": 51.68,
+        "ci_low_pct": 4.2,
+        "ci_high_pct": 99.15,
+        "chance_to_win_pct": 98.35
+       }
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 216,
+       "observed": 2.12,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_three_step",
+        "n": 216,
+        "sum": 457,
+        "mean": 2.1157,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 262,
+       "observed": 3.56,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_ai_drawer",
+        "n": 262,
+        "sum": 933,
+        "mean": 3.5611,
+        "lift_pct": 68.31,
+        "ci_low_pct": 58.32,
+        "ci_high_pct": 78.31,
+        "chance_to_win_pct": 100
+       }
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 242,
+       "observed": 2.88,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_one_click_trust",
+        "n": 242,
+        "sum": 698,
+        "mean": 2.8843,
+        "lift_pct": 36.33,
+        "ci_low_pct": 27.94,
+        "ci_high_pct": 44.71,
+        "chance_to_win_pct": 100
+       }
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 216,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_three_step",
+        "n": 216,
+        "sum": 0,
+        "mean": 0,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 262,
+       "observed": 1.91,
+       "chanceLive": 2.6,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_ai_drawer",
+        "n": 262,
+        "sum": 5,
+        "mean": 0.0191,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 242,
+       "observed": 0.41,
+       "chanceLive": 26.3,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_one_click_trust",
+        "n": 242,
+        "sum": 1,
+        "mean": 0.0041,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ]
+    },
+    "flagsmithAsOf": "2026-11-29T09:49:14.817994Z"
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "PROMOTED_WINNER",
+    "flagsmithExperiment": 5,
+    "exposures": 360,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 168,
+       "observed": 16.67,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_tier_cards",
+        "n": 168,
+        "sum": 28,
+        "mean": 0.1667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 192,
+       "observed": 35.42,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_usage_slider",
+        "n": 192,
+        "sum": 68,
+        "mean": 0.3542,
+        "lift_pct": 112.5,
+        "ci_low_pct": 29.74,
+        "ci_high_pct": 195.26,
+        "chance_to_win_pct": 99.61
+       }
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 168,
+       "observed": 416.51,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_tier_cards",
+        "n": 168,
+        "sum": 69973.67,
+        "mean": 416.5099,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 192,
+       "observed": 1072.63,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_usage_slider",
+        "n": 192,
+        "sum": 205944.14,
+        "mean": 1072.6257,
+        "lift_pct": 157.53,
+        "ci_low_pct": 52.2,
+        "ci_high_pct": 262.86,
+        "chance_to_win_pct": 99.83
+       }
+      }
+     ]
+    },
+    "flagsmithAsOf": "2026-11-29T09:49:08.816880Z"
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "GUARDRAIL_HALTED",
+    "flagsmithExperiment": 6,
+    "exposures": 90,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 18.52,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 5,
+        "mean": 0.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 26.67,
+       "chanceLive": 75.9,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 8,
+        "mean": 0.2667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 0,
+       "chanceLive": 0.7,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 0,
+        "mean": 0,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 6961.19,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 187952,
+        "mean": 6961.1852,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 3729.5,
+       "chanceLive": 96.8,
+       "breached": false,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 111885,
+        "mean": 3729.5,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 20141.61,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 664673,
+        "mean": 20141.6061,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 27,
+       "observed": 25.93,
+       "chanceLive": 50,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "control_generic_rag",
+        "n": 27,
+        "sum": 7,
+        "mean": 0.2593,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 30,
+       "observed": 6.67,
+       "chanceLive": 97.4,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_a_spec_matrix",
+        "n": 30,
+        "sum": 2,
+        "mean": 0.0667,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 33,
+       "observed": 90.91,
+       "chanceLive": 0,
+       "breached": true,
+       "flagsmith": {
+        "variant_key": "variant_b_aggressive_upsell",
+        "n": 33,
+        "sum": 30,
+        "mean": 0.9091,
+        "lift_pct": null,
+        "ci_low_pct": null,
+        "ci_high_pct": null,
+        "chance_to_win_pct": null
+       }
+      }
+     ]
+    },
+    "flagsmithAsOf": "2026-11-29T09:46:38.361652Z"
+   }
+  ],
+  "changeRequests": [
+   {
+    "id": "CR-2043",
+    "feature": "exp_checkout_architecture",
+    "title": "Roll out \"variant_a_ai_drawer\" to 100% on exp_checkout_architecture",
+    "status": "PENDING_HUMAN_APPROVAL",
+    "by": "@flagr-autopilot",
+    "reviewedBy": null,
+    "command": "echo '{\"rollout_decision\":\"variant\",\"rollout_variant\":1}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/4/complete/ --input -",
+    "justification": "Flagr's live read gives \"variant_a_ai_drawer\" a 98.8% chance to beat control (+40.7% expected lift) over 720 exposures, with no sample ratio mismatch (p=0.0504). claude-sonnet-5.5 reviewed every metric and chose to draft: The AI drawer leads on purchase rate (32.82% vs 23.15%, 98.8% chance to beat control) and on order value ($54.92 vs $26.82). Every arm has at least 216 exposures against a minimum of 60, the sample ratio check passes (p=0.0504), and payment errors for the drawer (1.91%) are under the 4.5% limit, though the reviewer should watch them since control is at 0%. Approval needs a human operator and Flagsmith's own results to agree.",
+    "agent": {
+     "provider": "0G Compute",
+     "model": "claude-sonnet-5.5",
+     "decision": "draft",
+     "rationale": "The AI drawer leads on purchase rate (32.82% vs 23.15%, 98.8% chance to beat control) and on order value ($54.92 vs $26.82). Every arm has at least 216 exposures against a minimum of 60, the sample ratio check passes (p=0.0504), and payment errors for the drawer (1.91%) are under the 4.5% limit, though the reviewer should watch them since control is at 0%.",
+     "latency_ms": 9999,
+     "decided_at": "2026-11-29T09:49:04.414Z"
+    },
+    "confirmation": {
+     "status": "CONFIRMED",
+     "detail": "Flagsmith gives \"variant_a_ai_drawer\" a 97.33% chance to beat control (lift 41.8%).",
+     "chance_to_win_pct": 97.33,
+     "lift_pct": 41.8,
+     "as_of": "2026-11-29T09:49:14.817994Z"
+    },
+    "execution": null,
+    "createdAt": "2026-11-29T09:49:14.492Z"
+   },
+   {
+    "id": "CR-2042",
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Roll out \"variant_usage_slider\" to 100% on exp_pricing_packaging_engine",
+    "status": "APPROVED_AND_APPLIED",
+    "by": "@flagr-autopilot",
+    "reviewedBy": "@operator",
+    "command": "echo '{\"rollout_decision\":\"variant\",\"rollout_variant\":3}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/5/complete/ --input -",
+    "justification": "Flagr's live read gives \"variant_usage_slider\" a 100% chance to beat control (+108.6% expected lift) over 360 exposures, with no sample ratio mismatch (p=0.2059). claude-sonnet-5.5 reviewed every metric and chose to draft: Both arms are well above the 60-exposure minimum (168 control, 192 variant), and the sample ratio check is fine (p=0.2059). Upgrade rate is 35.42% against 16.67% (100% chance to beat control), contract value rises from $416.51 to $1,072.63, and no guardrail is breached. Approval needs a human operator and Flagsmith's own results to agree.",
+    "agent": {
+     "provider": "0G Compute",
+     "model": "claude-sonnet-5.5",
+     "decision": "draft",
+     "rationale": "Both arms are well above the 60-exposure minimum (168 control, 192 variant), and the sample ratio check is fine (p=0.2059). Upgrade rate is 35.42% against 16.67% (100% chance to beat control), contract value rises from $416.51 to $1,072.63, and no guardrail is breached.",
+     "latency_ms": 3974,
+     "decided_at": "2026-11-29T09:49:04.415Z"
+    },
+    "confirmation": {
+     "status": "CONFIRMED",
+     "detail": "Flagsmith gives \"variant_usage_slider\" a 99.61% chance to beat control (lift 112.5%).",
+     "chance_to_win_pct": 99.61,
+     "lift_pct": 112.5,
+     "as_of": "2026-11-29T09:49:08.816880Z"
+    },
+    "execution": {
+     "exit_code": 0,
+     "stderr": "",
+     "duration_ms": 471.6,
+     "executed_at": "2026-11-29T09:50:25.989Z"
+    },
+    "createdAt": "2026-11-29T09:49:08.463Z"
+   },
+   {
+    "id": "CR-2041",
+    "feature": "exp_ai_concierge_strategy",
+    "title": "Guardrail stop: exp_ai_concierge_strategy back to control",
+    "status": "AUTO_EXECUTED_GUARDRAIL",
+    "by": "@flagr-sentinel",
+    "reviewedBy": "@flagr-sentinel (automatic, control only)",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -",
+    "justification": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "agent": null,
+    "confirmation": null,
+    "execution": {
+     "exit_code": 0,
+     "stderr": "",
+     "duration_ms": 380.1,
+     "executed_at": "2026-11-29T09:46:38.526Z"
+    },
+    "createdAt": "2026-11-29T09:46:43.802Z"
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-11-29T09:50:31.746Z",
+    "actor": "@operator",
+    "action": "WINNER_ROLLED_OUT",
+    "feature": "exp_pricing_packaging_engine",
+    "details": "@operator approved CR-2042. Flagsmith ended the experiment and now serves \"variant_usage_slider\" to 100% of traffic on exp_pricing_packaging_engine.",
+    "command": "echo '{\"rollout_decision\":\"variant\",\"rollout_variant\":3}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/5/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:49:14.492Z",
+    "actor": "@flagr-autopilot",
+    "action": "CHANGE_REQUEST_DRAFTED",
+    "feature": "exp_checkout_architecture",
+    "details": "Drafted CR-2043: roll out \"variant_a_ai_drawer\" to 100% (98.8% chance to beat control). Waiting for a human operator.",
+    "command": "echo '{\"rollout_decision\":\"variant\",\"rollout_variant\":1}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/4/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:49:08.463Z",
+    "actor": "@flagr-autopilot",
+    "action": "CHANGE_REQUEST_DRAFTED",
+    "feature": "exp_pricing_packaging_engine",
+    "details": "Drafted CR-2042: roll out \"variant_usage_slider\" to 100% (100% chance to beat control). Waiting for a human operator.",
+    "command": "echo '{\"rollout_decision\":\"variant\",\"rollout_variant\":3}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/5/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:47:36.739Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The sample ratio p-value is 0.0056 and exposures are 149/202/189 against an intended 34/33/33 split, so assignment looks broken and the 40.1% purchase-rate lift for variant_a_ai_drawer (97.8% chance to beat control) can't be trusted. Variant A's payment errors are also 2.48% versus 0% in control, with only a 3.7% chance of being better, which is under the 4.5% limit but trending the wrong way.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:46:43.802Z",
+    "actor": "@flagr-sentinel",
+    "action": "EXPERIMENT_ENDED_ON_CONTROL",
+    "feature": "exp_ai_concierge_strategy",
+    "details": "Variant \"variant_b_aggressive_upsell\" breached \"Timeouts and errors\": 90.91% against a limit of 4.5%. The sentinel ended the Flagsmith experiment on control, so every identity is back on the known-good arm. Flagsmith computes the final results once the last events have arrived.",
+    "command": "echo '{\"rollout_decision\":\"control\"}' | flagsmith api api/v1/environments/EaU4oS3Vrmf5K6SnSAXFbc/experiments/6/complete/ --input -"
+   },
+   {
+    "at": "2026-11-29T09:46:38.060Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_DISABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is off in Flagsmith again.",
+    "command": "flagsmith flag disable flagr_concierge_fault --yes"
+   },
+   {
+    "at": "2026-11-29T09:44:18.425Z",
+    "actor": "flagr-operator",
+    "action": "FAULT_FLAG_ENABLED",
+    "feature": "flagr_concierge_fault",
+    "details": "The fault flag is on in Flagsmith with a value of 18000: the upsell agent now waits that many milliseconds before every answer.",
+    "command": "flagsmith flag update flagr_concierge_fault --enable --value 18000 --type integer --yes"
+   },
+   {
+    "at": "2026-11-29T09:43:51.466Z",
+    "actor": "@flagr-sentinel",
+    "action": "SENTINEL_KEEPS_WATCHING",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": Variant A's payment error rate is 3.7% (about 5 of 135 exposures), below the 4.5% limit. With so few events the plausible range (roughly 1% to 8%) still straddles the limit, and the gap to control (0 of 108) is only borderline (one-sided Fisher p≈0.05). Variant A also shows large purchase-rate and revenue gains, so stopping now would give up that upside on weak evidence of harm.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:43:49.788Z",
+    "actor": "@flagr-autopilot",
+    "action": "AUTOPILOT_HOLDS_BACK",
+    "feature": "exp_checkout_architecture",
+    "details": "claude-sonnet-5.5 on \"variant_a_ai_drawer\": The cleared variant, variant_a_ai_drawer, is trending the wrong way on the payment-errors guardrail: 3.7% (about 5 of 135) against 0% for control, with only a 2.8% chance of beating control and close to the 4.5% limit. The purchase-rate lift (33.33% vs 21.3%, 98.3% chance to beat control) is strong, but with so few error events the limit could easily be crossed, so more data is needed first.",
+    "command": null
+   },
+   {
+    "at": "2026-11-29T09:40:28.222Z",
+    "actor": "flagr-operator",
+    "action": "NEW_EXPERIMENT_ROUND",
+    "feature": "*",
+    "details": "Started new Flagsmith experiments: exp_checkout_architecture -> experiment 4, exp_pricing_packaging_engine -> experiment 5, exp_ai_concierge_strategy -> experiment 6.",
+    "command": null
+   }
+  ]
+ },
+ "obs_round": {
+  "at": "2026-11-29T09:40:27.184Z",
+  "flagsmith": {
+   "version": "2.295.2",
+   "sdk": "9.5.0",
+   "cli": "2.0.0",
+   "project": "flagr-arena",
+   "environment": "Production",
+   "eventsInWarehouse": 0,
+   "eventsRejected": 0
+  },
+  "agents": {
+   "model": "claude-sonnet-5.5",
+   "provider": "0G Compute",
+   "concierge": "gemini-3.1-flash-lite",
+   "recent": []
+  },
+  "totals": {
+   "exposures": 2,
+   "tracked_events": 2,
+   "change_requests": 0
+  },
+  "experiments": [
+   {
+    "feature": "exp_checkout_architecture",
+    "title": "Checkout: form, express drawer or one-click pay",
+    "status": "RUNNING",
+    "flagsmithExperiment": 4,
+    "exposures": 0,
+    "metrics": {
+     "Purchase rate": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50.7,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 52.2,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Average order value": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 36.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 37.4,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Revenue": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 0,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 0,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Steps per visitor": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 37.1,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 38.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Payment errors": [
+      {
+       "arm": "control_three_step",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_ai_drawer",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50.1,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_one_click_trust",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 49.7,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_pricing_packaging_engine",
+    "title": "Pricing: tier cards or usage slider",
+    "status": "RUNNING",
+    "flagsmithExperiment": 5,
+    "exposures": 0,
+    "metrics": {
+     "Upgrade rate": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 51,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Contract value": [
+      {
+       "arm": "control_tier_cards",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_usage_slider",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 36.9,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   },
+   {
+    "feature": "exp_ai_concierge_strategy",
+    "title": "AI concierge: which agent answers",
+    "status": "RUNNING",
+    "flagsmithExperiment": 3,
+    "exposures": 2,
+    "metrics": {
+     "Assisted conversions": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.3,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 50.5,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Response latency": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 20003,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 100,
+       "breached": false,
+       "flagsmith": null
+      }
+     ],
+     "Timeouts and errors": [
+      {
+       "arm": "control_generic_rag",
+       "n": 1,
+       "observed": 100,
+       "chanceLive": 50,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_a_spec_matrix",
+       "n": 0,
+       "observed": 0,
+       "chanceLive": 67.9,
+       "breached": false,
+       "flagsmith": null
+      },
+      {
+       "arm": "variant_b_aggressive_upsell",
+       "n": 1,
+       "observed": 0,
+       "chanceLive": 84.3,
+       "breached": false,
+       "flagsmith": null
+      }
+     ]
+    },
+    "flagsmithAsOf": null
+   }
+  ],
+  "changeRequests": [],
+  "log": []
+ }
+}
