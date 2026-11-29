@@ -1,82 +1,274 @@
 # Flagr
 
-**A guardrail sentinel and human sign-off layer for [Flagsmith Experimentation](https://docs.flagsmith.com/experimentation).**
-An agent can stop your experiment. Only a human can ship it.
+**A guardrail sentinel and human sign-off layer for [Flagsmith Experimentation](https://docs.flagsmith.com/experimentation): an agent can stop your experiment, only a human can ship it.**
 
-Built for Toggle Wars: The Flagsmith Experimentation Hackathon (WeMakeDevs × Flagsmith).
+Flagr runs on top of a real Flagsmith instance. Flagsmith assigns the variants, records the exposures and computes the results. Flagr watches every experiment between Flagsmith's five-minute result refreshes with two model-driven agents of deliberately unequal power: the **sentinel** may end an experiment on control by itself, the **autopilot** may only draft a rollout. Everything is measured against one rule: **a rollout ships only when Flagr's live read, Flagsmith's own result (95% or more) and a human holding the operator token all agree.**
 
-> **Demo video:** https://www.youtube.com/watch?v=WBQzRBoumck (2:43)  
-> **Live:** https://flagr.mrnetwork.tech
+Built for Toggle Wars, the Flagsmith Experimentation hackathon (WeMakeDevs × Flagsmith) · Live: [flagr.mrnetwork.tech](https://flagr.mrnetwork.tech) · Demo: [youtube.com/watch?v=WBQzRBoumck](https://www.youtube.com/watch?v=WBQzRBoumck) (2:43) · Code: [github.com/mrnetwork0001/Flagr](https://github.com/mrnetwork0001/Flagr) (MIT)
 
-## The problem
+**Judges, start here:** watch the [2:43 demo](https://www.youtube.com/watch?v=WBQzRBoumck), then open [flagr.mrnetwork.tech/app](https://flagr.mrnetwork.tech/app). No login is needed to browse the console, read the decision log (the models' own reasons for stopping, waiting and drafting), use the storefront or ask the AI concierge.
 
-Flagsmith runs the experiment: it assigns variants, records exposures and computes Bayesian
-results. Two things happen around that which it leaves to you.
+---
 
-1. **The gap between refreshes.** Flagsmith recomputes an experiment's results on request, at most
-   once every five minutes. A variant that starts timing out keeps serving a third of your users
-   until someone looks.
-2. **Who gets to act.** Coding agents can now operate flags through the Flagsmith CLI. Letting an
-   agent pull a broken variant is useful. Letting it ship a variant to everyone on its own reading
-   of the numbers is not.
+## Five things to see, no token needed
 
-## What Flagr does
+| Feature | What it is | Try it on the live site |
+| --- | --- | --- |
+| **Two reads of the same data** | Every experiment shows Flagsmith's scorecard (solid marks, the record) beside Flagr's live read of the same exposures and events (hollow marks, recomputed on every request). Exposure counts match arm for arm: 168 and 192 in Flagsmith experiment #5, in both reads. | [`/app`](https://flagr.mrnetwork.tech/app), any experiment tab, the Results table |
+| **The sentinel** | Ends a Flagsmith experiment on control the moment a guardrail is crossed, at the next request instead of the next refresh. In the recorded live run, a real Flagsmith flag slowed one AI agent until 91% of its answers timed out against a 4.5% limit, and the sentinel ended the experiment on control by itself. *Stopping is the one thing an agent may do alone.* | [`/app`](https://flagr.mrnetwork.tech/app), the `exp_ai_concierge_strategy` tab and the Decision log |
+| **The autopilot** | A model (claude-sonnet-5.5) shown every metric for every arm, which may draft a rollout only for a variant the statistics have cleared, and may decline. Live, it held back a winner whose payment errors were 3.7% against 0% on control, held back another because the arm sizes did not match the split (sample-ratio p = 0.0056), and drafted the pricing rollout when the evidence was clean. | [`/app`](https://flagr.mrnetwork.tech/app), the Decision log: "Autopilot holds back" and "Change request drafted" |
+| **The three-key sign-off** | A drafted rollout holds the exact Flagsmith CLI command it would run. It runs only with Flagr's live read, Flagsmith's result at 95% or more and a human holding the operator token. An agent approving itself is refused (`REJECTED_AGENT_SELF_APPROVAL`), as is a human with no token (`REJECTED_OPERATOR_TOKEN`). | [`/app`](https://flagr.mrnetwork.tech/app), the Sign-off panel: try "as the agent" and "as a human, no token" |
+| **A live AI concierge under test** | `exp_ai_concierge_strategy` splits buyers across three prompts to one live model (two sentences, a plan comparison, a step-by-step upsell). The flag's remote config picks the prompt, and the latency guardrail is the measured time of each real call. | [`/app?tab=storefront`](https://flagr.mrnetwork.tech/app?tab=storefront): pick a visitor, ask a question (8 questions per visitor per 10 minutes) |
 
-- **Watches between refreshes.** Flagr keeps its own live read of the exposures and events it sends
-  to Flagsmith, so a guardrail breach is seen at the next request, not the next refresh.
-- **Stops alone.** On a breach, `@flagr-sentinel` ends the Flagsmith experiment on control, the
-  known-good state, through the Flagsmith CLI.
-- **Ships together.** `@flagr-autopilot` can only draft a rollout. Applying it takes three things
-  no agent in the system has: the operator token, a non-agent identity, and agreement from
-  Flagsmith's own results.
-- **Agents that reason, inside limits that do not.** Both agents are a model (served by
-  [0G Compute](https://0g.ai)) that is shown every metric for every arm and chooses between the
-  options the code allows. The autopilot may decline to draft a rollout the statistics have
-  cleared; the sentinel may end an experiment early when a guardrail is close to its limit. A
-  crossed limit ends the experiment whatever the model says, and no answer from the model can
-  roll a variant out. Its reasoning is printed on the sign-off slip and in the decision log.
-- **A real experiment on a real model.** The AI concierge answers buyers with a live model call.
-  Each arm is a different prompt strategy chosen by the flag's remote config, and the latency
-  guardrail is the measured time of that call.
+### More to explore
 
-## How Flagsmith is used
+| Feature | What it is | Where |
+| --- | --- | --- |
+| **Storefront** | The app under test: a checkout, a pricing page and the AI concierge, each behind its own Flagsmith experiment flag. Switching visitor is a real `getExperimentFlag()` evaluation; Pay, Commit and Accept send real conversion events. | [`/app?tab=storefront`](https://flagr.mrnetwork.tech/app?tab=storefront) |
+| **Read-only Flagsmith CLI** | A browser terminal on the real `flagsmith` binary. Reads run; writes, redirects (`--api-url` and its hidden `--api` alias), `--sdk` and key listings are refused before they reach the CLI. | [`/app?tab=cli`](https://flagr.mrnetwork.tech/app?tab=cli) |
+| **Signal board** | The landing page draws one live experiment as railway signalling: traffic in, Flagsmith's points splitting it across the arms, the sentinel's siding back to control and a gate with three key lamps. Line weight is each arm's live share. | [`/`](https://flagr.mrnetwork.tech) |
+| **Agent Skill** | `flagsmith-experiment-ops`: a whole experiment with the Flagsmith CLI in 13 commands and 659 tokens of output, guarded start and ship. | [skills/flagsmith-experiment-ops](skills/flagsmith-experiment-ops/SKILL.md) |
+| **Operator actions** | "Send 180 visitors", "Send a risky winner", "Slow one arm", "Inject a fault" and "New round" change the shared experiments and spend model credits, so on the public site they ask for the operator token. | the console's action bar |
 
-Flagr has no offline mode. The server refuses to start without a Flagsmith instance, and nothing
-about assignment or results is computed locally in place of Flagsmith.
+The console has a collapsible sidebar on desktop (`[` toggles it) and a bottom tab bar on phones. It opens in the dark theme; the header toggle or `?theme=light` switches it. Live updates arrive over a WebSocket, so a decision made in one browser shows in every other.
+
+---
+
+## Why Flagsmith is essential
+
+Flagr has no offline mode. The server refuses to start without a Flagsmith instance, and nothing about assignment, exposure or results is computed in place of Flagsmith.
+
+- **No Flagsmith, no assignment.** Every visitor's arm comes from `getExperimentFlag()` in the official Node SDK (`@flagsmith/nodejs` 9.5.0), which also records the exposure. See [`src/flagsmith/flagsmithClient.ts`](src/flagsmith/flagsmithClient.ts), the only file in `src/` that calls the SDK.
+- **No Flagsmith result, no rollout.** The approval gate refuses a rollout until Flagsmith's own results give the variant 95% or more (`REJECTED_AWAITING_FLAGSMITH_CONFIRMATION`). See `approveChangeRequest` in [`src/governance/changeRequestGate.ts`](src/governance/changeRequestGate.ts).
+- **No Flagsmith CLI, no action.** Every admin action, including ending an experiment through Flagsmith's own `.../complete/` endpoint, is a real `flagsmith` command shown to the human before it runs. See [`src/flagsmith/cli.ts`](src/flagsmith/cli.ts), the only file in `src/` that runs the CLI.
+- **Flags drive the controls too.** `flagr_sentinel_armed` arms or disarms the sentinel, and `flagr_concierge_fault` carries a real delay in milliseconds that the upsell agent waits before every model call. Both are plain Flagsmith flags.
 
 | Flagsmith capability | How Flagr uses it | Code |
 | --- | --- | --- |
-| Multivariate flags and remote config | Three flags. Each arm's configuration is JSON stored as the flag or variant value, and the storefront renders from what Flagsmith returns. | [catalog.ts](src/flagsmith/catalog.ts), [commerceService.ts](src/services/commerceService.ts) |
-| Experiment assignment and exposure | `getExperimentFlag()` from the official Node SDK (`@flagsmith/nodejs` 9.5). Flagsmith picks the arm and records the exposure. | [flagsmithClient.ts](src/flagsmith/flagsmithClient.ts) |
-| Conversion events | `trackEvent()` to the Flagsmith events API, stored in the Flagsmith database warehouse. | [flagsmithClient.ts](src/flagsmith/flagsmithClient.ts) |
-| Metrics | Ten Flagsmith metrics across all four aggregations (occurrence, mean, sum, count). Guardrails are attached as "should not increase". | [provision.ts](src/flagsmith/provision.ts) |
-| Experiments | Created and started through the Flagsmith CLI v2. | [provision.ts](src/flagsmith/provision.ts) |
-| Results | Read from Flagsmith's results endpoint and shown beside Flagr's live read. A rollout needs them to agree. | [flagsmithClient.ts](src/flagsmith/flagsmithClient.ts), [changeRequestGate.ts](src/governance/changeRequestGate.ts) |
-| Ending an experiment | Flagsmith's own "end experiment" action (`.../complete/`), on control or on the winning variant, run through the CLI. | [flagsmithClient.ts](src/flagsmith/flagsmithClient.ts) |
-| A plain feature flag | `flagr_sentinel_armed` arms the sentinel. Turn it off in Flagsmith and the sentinel reports breaches but stops acting. | [changeRequestGate.ts](src/governance/changeRequestGate.ts) |
-| A flag as a fault switch | `flagr_concierge_fault` carries a delay in milliseconds. While it is on, the upsell agent really waits that long before each model call. "Inject a fault" turns it on with the CLI, sends visitors, and turns it off. | [commerceService.ts](src/services/commerceService.ts), [cohortSimulator.ts](src/simulator/cohortSimulator.ts) |
-| Self-hosted, open source | The whole thing runs against open-source Flagsmith in Docker with Experimentation enabled. | [docker-compose.flagsmith.yml](docker-compose.flagsmith.yml) |
-| Agent Skill | A skill that takes a coding agent through a whole experiment with the CLI. | [skills/flagsmith-experiment-ops](skills/flagsmith-experiment-ops/SKILL.md) |
+| Multivariate flags and remote config | Three experiment flags; each arm's configuration is JSON stored as the flag or variant value, and the storefront renders what Flagsmith returns | [`catalog.ts`](src/flagsmith/catalog.ts), [`commerceService.ts`](src/services/commerceService.ts) |
+| Experiment assignment and exposure | `getExperimentFlag()`, official Node SDK | [`flagsmithClient.ts`](src/flagsmith/flagsmithClient.ts) |
+| Conversion events | `trackEvent()` to the events API, stored in the "Flagsmith database" warehouse | [`flagsmithClient.ts`](src/flagsmith/flagsmithClient.ts) |
+| Metrics | Ten metrics across all four aggregations (occurrence, mean, sum, count); guardrails attached as "should not increase" | [`provision.ts`](src/flagsmith/provision.ts) |
+| Experiments | Created, started and completed through the Flagsmith CLI v2 | [`provision.ts`](src/flagsmith/provision.ts), [`flagsmithClient.ts`](src/flagsmith/flagsmithClient.ts) |
+| Results | Read from Flagsmith's results endpoint; a rollout needs them to agree | [`flagsmithClient.ts`](src/flagsmith/flagsmithClient.ts) |
+| Plain feature flags | `flagr_sentinel_armed`, `flagr_concierge_fault` | [`changeRequestGate.ts`](src/governance/changeRequestGate.ts), [`commerceService.ts`](src/services/commerceService.ts) |
+| Self-hosted, open source | Flagsmith 2.295.2 in Docker with `EXPERIMENTATION_ENABLED` | [`docker-compose.flagsmith.yml`](docker-compose.flagsmith.yml), [`deploy/`](deploy/) |
 
-## Try it live
+---
 
-**https://flagr.mrnetwork.tech** runs the whole stack on a server: self-hosted open-source
-Flagsmith 2.295.2 with Experimentation, the Flagr app, and models on 0G Compute. Anyone can browse the
-console, the two reads and the decision log, use the storefront and ask the concierge
-(rate-limited, since each question is a paid model call). Sending traffic, injecting a fault,
-starting a new round and approving a rollout need the operator token. The deployment files are in
-[deploy/](deploy/).
+## Architecture
 
-## Run it
+Four layers: the **storefront and simulated visitors** that generate traffic; **Flagsmith**, which assigns, records and computes; the **Flagr server**, which keeps the live read and runs the gate; and the **models on 0G Compute**, which answer buyers and give the agents their judgement.
 
-You need Node.js 20 or later, Docker (about 4 GB for Docker, ports 8000 and 8001 free) and the
-Flagsmith CLI v2:
+### System overview
+
+```mermaid
+flowchart LR
+  subgraph People
+    V[Visitors<br/>simulated buyers]
+    O[Operator<br/>holds the token]
+  end
+  subgraph Flagr["Flagr server (Node)"]
+    S[Storefront code<br/>commerceService]
+    G[Gateway<br/>flagsmithClient]
+    L[Live read<br/>bayesianEngine]
+    Gate[Gate<br/>sentinel + autopilot]
+    A[Advisor<br/>agentAdvisor]
+    UI[Console + landing<br/>WebSocket]
+  end
+  subgraph FS["Flagsmith 2.295.2 (self-hosted)"]
+    API[Admin API]
+    SDKAPI[SDK and events API]
+    WH[(Flagsmith database<br/>warehouse)]
+    TP[Task processor<br/>computes results]
+  end
+  subgraph Models["0G Compute"]
+    M1[gemini-3.1-flash-lite<br/>concierge]
+    M2[claude-sonnet-5.5<br/>agents]
+  end
+  V --> S
+  S -- "getExperimentFlag, trackEvent" --> G
+  G -- "SDK, environment key" --> SDKAPI
+  SDKAPI --> WH
+  WH --> TP
+  G -- "flagsmith CLI, API key" --> API
+  S -- "chat completion" --> M1
+  G --> L --> Gate
+  Gate -- "evidence, options" --> A
+  A -- "chat completion" --> M2
+  Gate -- "complete on control" --> G
+  O -- "X-Operator-Token" --> Gate
+  Gate --> UI
+```
+
+The storefront asks the gateway for each visitor's arm and sends each conversion through it. The gateway is the only code that talks to Flagsmith's SDK and runs its CLI; it also writes every exposure and event it sent into a ledger, which the live read recomputes on every request. The gate reads that live read and Flagsmith's results, asks the advisor for a model's judgement in the background, and acts only through the gateway.
+
+### Who holds which key
+
+```mermaid
+flowchart LR
+  T[Operator token] --> H[A person]
+  K[Flagsmith API key] --> C[Flagsmith CLI<br/>on the server]
+  E[Environment key] --> SDK[Node SDK<br/>on the server]
+  Z[0G Compute key] --> OG[ogCompute.ts]
+  H -. "presents it to" .-> Gate[Approval gate]
+  C --> Gate
+```
+
+| Key | Lives in | Can | Can never |
+| --- | --- | --- | --- |
+| Operator token | A person's hands; `FLAGR_OPERATOR_TOKEN` or `.flagsmith-local/operator-token` on the server | Approve a drafted rollout; on the public site, also send traffic, inject a fault, start a new round | Be held by an agent: no agent code path reads it, and the gate refuses agent identities even with a valid token |
+| Flagsmith API key | `.flagsmith-local/flagsmith.env` (written by the bootstrap), read by the CLI | Administer the project through `flagsmith` commands | Reach the browser: the read-only terminal refuses key listings and redirects |
+| Environment key | `flagsmith.json` | Evaluate flags and send events through the SDK | Change any flag or experiment |
+| 0G Compute key | `.env` (`OG_COMPUTE_API_KEY`) | Call models for the concierge and the agents | Act: a model's answer is only ever one of the options the gate offers |
+
+### From a visitor to a decision
+
+```mermaid
+flowchart LR
+  A[Visitor] --> B[getExperimentFlag<br/>Flagsmith picks the arm]
+  B --> C[Arm config<br/>remote config]
+  C --> D[Storefront renders<br/>or concierge prompt]
+  D --> E[trackEvent<br/>conversion, latency]
+  E --> F[Flagsmith warehouse]
+  F --> G[Flagsmith results<br/>at most every 5 min]
+  B --> H[Ledger]
+  E --> H
+  H --> I[Live read<br/>every request]
+  I --> J{Gate}
+  G --> J
+```
+
+Assignment, exposure and events go to Flagsmith once; the ledger mirrors what was sent, so the live read and Flagsmith's results describe the same data. The live read uses a Beta-Binomial posterior by Monte Carlo (4,500 draws per arm) and its own chi-square sample-ratio check against the rollout split, because Flagsmith reports no sample-ratio p-value for experiments built this way.
+
+### The sentinel: a guardrail stop
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant V as Visitors
+  participant G as Flagr gateway
+  participant L as Live read
+  participant S as Sentinel
+  participant M as Model (0G)
+  participant F as Flagsmith
+  V->>G: answers time out (fault flag on)
+  G->>F: trackEvent concierge_timeout_or_error
+  G->>L: same event, ledger
+  L->>S: guardrail per arm, every request
+  alt limit crossed (20+ visitors, 3+ failures)
+    S->>F: flagsmith api .../complete/ rollout_decision control
+    Note over S,F: no model is asked
+  else two thirds of the limit or more
+    S->>M: evidence, options stop or watch
+    M-->>S: decision and reasons
+    S->>F: complete on control, only if stop
+  end
+  F-->>V: every identity served control
+```
+
+A crossed limit stops the experiment without waiting for a model or listening to one. Below the limit, from two thirds of it, the model may stop early or keep watching; its answer is used only if it is one of those two words. The stop is skipped and logged if `flagr_sentinel_armed` is off in Flagsmith.
+
+### The autopilot and the three-key sign-off
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant L as Live read
+  participant P as Autopilot
+  participant M as Model (0G)
+  participant F as Flagsmith
+  participant H as Operator
+  L->>P: a variant at 95% or more, 60+ per arm
+  P->>M: every metric, options draft or wait
+  M-->>P: decision and reasons
+  alt draft
+    P->>P: change request with the exact CLI command
+    P->>F: results refresh (once per 5 min)
+    F-->>P: chance to beat control
+    H->>P: approve with X-Operator-Token
+    alt agent identity, no token, or Flagsmith under 95%
+      P-->>H: refused with a reason code
+    else all three keys
+      P->>F: flagsmith api .../complete/ rollout_decision variant
+      F-->>H: winner served to everyone
+    end
+  else wait
+    P->>P: logged with the model's reasons, nothing drafted
+  end
+```
+
+An answer outside "draft" or "wait" counts as no answer, and the rule's own draft stands, labelled as resting on the statistics alone. A model can hold a rollout back; it cannot create one the statistics have not cleared.
+
+### Setting it up
+
+```mermaid
+flowchart LR
+  subgraph Stack["npm run flagsmith:up"]
+    direction LR
+    P1[Postgres] --> P2[Migrations] --> P3[Flagsmith API<br/>+ task processor]
+  end
+  subgraph Boot["npm run flagsmith:bootstrap"]
+    direction LR
+    B1[Admin account<br/>+ CLI key] --> B2[flagsmith init] --> B3[Warehouse] --> B4[4 flags, 10 metrics,<br/>3 experiments]
+  end
+  subgraph Run["npm run dev"]
+    direction LR
+    R1[Build UI] --> R2[Flagr on :4020]
+  end
+  Stack --> Boot --> Run
+```
+
+The bootstrap creates an account only on a brand-new self-hosted instance, never on Flagsmith Cloud, and is safe to run again: it reuses what exists. A fresh clone against a brand-new instance took 63 seconds.
+
+**One verifiable run, end to end (2026-11-29, live site):** Flagsmith experiment #5, "Pricing: tier cards or usage slider". Upgrade rate 35.42% for the slider against 16.67% for tier cards; Flagsmith gave the slider a 99.61% chance to beat control (lift 112.5%, credible interval 29.7% to 195.3%) on 168 and 192 exposures, the same counts as Flagr's live read. The autopilot drafted CR-2042, a person approved it with the operator token, Flagr ran the CLI command (exit 0 in 472 ms), and Flagsmith marks the experiment completed with the slider rolled out to everyone. The demo video shows each step.
+
+---
+
+## Safety model
+
+- **The sentinel can only choose control.** It has no code path that selects a variant; its one action is `.../complete/` with `rollout_decision: control`. A test asserts it ([`tests/governanceGate.test.ts`](tests/governanceGate.test.ts)).
+- **Hard limits are code, not prompts.** A crossed guardrail stops the experiment whatever the model says. A rollout needs Flagsmith at 95% or more. A model's answer counts only if it is one of the offered words ([`tests/agentAdvisor.test.ts`](tests/agentAdvisor.test.ts)).
+- **Noise does not trigger a stop.** A guardrail counts as crossed only with 20 or more exposures on the arm and, for rate metrics, at least 3 failures. Drafting needs 60 identities per arm and no sample-ratio mismatch (chi-square p < 0.005 with 45 or more exposures).
+- **No agent holds the token.** Approval checks the token with a constant-time comparison and refuses known agent identities even with a valid one.
+- **Kill switch.** Turning `flagr_sentinel_armed` off in Flagsmith stops the sentinel acting; breaches are still logged.
+- **The browser terminal is read-only.** The command must come first, writes are refused before they reach the CLI, and redirects, `--sdk`, `--yes` and key listings are blocked ([`src/flagsmith/cliRunner.ts`](src/flagsmith/cliRunner.ts)).
+- **The public site is locked.** With `FLAGR_PUBLIC=1`, new rounds, traffic waves and the fault test need the operator token; every visitor is limited to 60 requests a minute, and concierge questions to 8 per 10 minutes per visitor and 150 an hour overall. Requests from other origins are refused.
+- **Tests:** 75 passing, 68 offline with an in-memory test double for Flagsmith and 7 read-only against the real instance (see Test status below). `npm audit`: 0 advisories.
+
+**What the gate is not.** The operator token is a shared secret on the machine that runs Flagr, not single sign-on. It stops anything that can only reach Flagr's API; it does not stop a process that can read that machine's files.
+
+---
+
+## What's real and what's simulated
+
+| Real | Simulated, and labelled |
+| --- | --- |
+| Flagsmith 2.295.2, open source, self-hosted in Docker, with Experimentation | Visitors' buying behaviour: whether a simulated visitor buys, upgrades or accepts an answer is drawn from fixed odds per arm ([`cohortSimulator.ts`](src/simulator/cohortSimulator.ts)) |
+| Every assignment, exposure, event and result (Flagsmith data) | The fault: a deliberate slowdown, switched on through a real Flagsmith flag. The delay and the timeouts it causes are real |
+| Every concierge answer, its latency and its failures (live model calls) | The "risky winner" scenario: one checkout payment in 25 fails for the drawer arm, on purpose |
+| Every agent decision and its wording (claude-sonnet-5.5 on 0G Compute) | The shop: its plans and add-ons exist only in this repository, and no payment is taken |
+| Every CLI command, run by the real `flagsmith` binary | |
+
+Without `OG_COMPUTE_API_KEY` the concierge is switched off (no canned answers) and the agents act on their rules alone; the console says which mode it is in.
+
+---
+
+## Tech stack
+
+TypeScript on Node.js 20+ with `tsx`, React 18, Vite 6 and Tailwind CSS 3, Archivo, IBM Plex Sans and IBM Plex Mono; `@flagsmith/nodejs` 9.5.0 and Flagsmith CLI 2.0.0 against self-hosted Flagsmith 2.295.2 (Docker, Postgres); `ws` for live updates; models through 0G Compute's OpenAI-compatible Router (claude-sonnet-5.5 for the agents, gemini-3.1-flash-lite for the concierge); Vitest 4.1.12; Docker Compose and nginx with Let's Encrypt for the deployment; the demo film in Remotion 4.0.530 with ElevenLabs voice and music ([`video/`](video/)).
+
+---
+
+## Run it locally
+
+**Prerequisites:** Node.js 20 or later, Docker with about 4 GB free (ports 8000 and 8001), and the Flagsmith CLI v2:
 
 ```bash
 brew install Flagsmith/tap/flagsmith      # or: curl -fsSL https://get.flagsmith.com | sh
 ```
 
-Then, from the repository:
+**Install and start:**
 
 ```bash
 npm install
@@ -85,224 +277,117 @@ npm run flagsmith:bootstrap   # admin account, project, warehouse, flags, metric
 npm run dev                   # builds the UI and starts Flagr on http://localhost:4020
 ```
 
-For the AI concierge and the model-driven agents, copy `.env.example` to `.env` and set
-`OG_COMPUTE_API_KEY` (a [0G Compute](https://0g.ai) Router key; any OpenAI-compatible endpoint
-works through `OG_COMPUTE_BASE_URL`). Flagr loads `.env` itself. Without a key everything else
-still runs.
+The bootstrap writes the dashboard login to `.flagsmith-local/admin-login.txt` (dashboard at http://localhost:8000). Flagr prints an operator token when it starts and keeps it in `.flagsmith-local/operator-token`. Both are git-ignored.
 
-The bootstrap is safe to run again: it reuses what exists and restarts any experiment that has
-ended. It writes the Flagsmith dashboard login to `.flagsmith-local/admin-login.txt` (the dashboard
-is at http://localhost:8000). Flagr prints an **operator token** when it starts and keeps it in
-`.flagsmith-local/operator-token`; you need it to approve a rollout.
+**Environment:** copy `.env.example` to `.env`; Flagr loads it at start and exported variables win.
 
-### On Flagsmith Cloud, or your own instance
+| Variable | What it does | When unset |
+| --- | --- | --- |
+| `OG_COMPUTE_API_KEY` | Key for 0G Compute's Router (any OpenAI-compatible endpoint works) | Concierge off, agents on rules alone |
+| `OG_COMPUTE_BASE_URL` | Model endpoint | `https://router-api.0g.ai/v1` |
+| `OG_COMPUTE_MODEL` | The agents' model | `claude-sonnet-5.5` |
+| `OG_CONCIERGE_MODEL` | The concierge's model | `gemini-3.1-flash-lite` |
+| `FLAGR_OPERATOR_TOKEN` | The secret a person presents to approve | Generated on first start, saved to `.flagsmith-local/operator-token` |
+| `PORT`, `HOST` | Where the server listens | `4020`, `127.0.0.1` |
+| `FLAGR_PUBLIC`, `FLAGR_PUBLIC_ORIGIN` | Public demo mode and the origin it accepts | Local mode: only localhost origins |
+| `FLAGSMITH_API_URL` | Which Flagsmith to use | Read from `flagsmith.json` |
+| `FLAGSMITH_SDK_API_URL`, `FLAGSMITH_EVENTS_API_URL`, `FLAGSMITH_DASHBOARD_URL` | Override the SDK, events and dashboard hosts | Derived: the API host when self-hosted, Edge API, events API and app.flagsmith.com on Cloud |
+| `FLAGSMITH_CONFIG_PATH`, `FLAGSMITH_CREDENTIALS_FILE` | Where `flagsmith.json` and the CLI key file live | `./flagsmith.json`, `.flagsmith-local/flagsmith.env` |
+| `FLAGSMITH_CLI_BIN` | Path to the CLI | `flagsmith` on `PATH` |
+
+**Other commands:**
 
 ```bash
-flagsmith login                 # Cloud; for self-hosted export FLAGSMITH_API_URL and its API key
-flagsmith init                  # pick the project and environment Flagr should use
-npm run flagsmith:bootstrap     # four flags, ten metrics, three running experiments
-npm run dev
+npm test                         # the test suite
+npm run typecheck && npm run build
+npm run flagsmith:cli -- <args>  # the Flagsmith CLI with this project's credentials loaded
+npm run simulate:cohort 180      # headless traffic, then both reads side by side
 ```
 
-- **Enable a warehouse first.** On Cloud: Environment Settings > Warehouse > Flagsmith > Enable.
-  The bootstrap stops with that instruction if the environment has none; it does not pick a
-  warehouse on your account.
-- **No URLs to set on Cloud.** Flagr sends flag evaluations to the Edge API, events to the events
-  API and dashboard links to app.flagsmith.com when the bound instance is api.flagsmith.com.
-  `FLAGSMITH_SDK_API_URL`, `FLAGSMITH_EVENTS_API_URL` and `FLAGSMITH_DASHBOARD_URL` override them.
-- **Switching a checkout from the local stack.** Move `flagsmith.json` out of the way before
-  `flagsmith init`, and check with `flagsmith config` that the API shown is the one you mean.
-- **Not run on Cloud.** This path was audited against Flagsmith's source at the version Cloud
-  reports and the defects found are fixed and unit-tested, but no one has run it on a Cloud
-  account. Expect the scorecard to trail by a minute or two: Cloud ingests events asynchronously.
+**Test status (2026-11-29):**
 
-## A three-minute walkthrough
+```text
+Test Files  8 passed (8)
+     Tests  75 passed (75)
+```
 
-1. **Storefront.** Pick a visitor. The checkout, pricing page and AI concierge each render the arm
-   Flagsmith assigned, from the config Flagsmith returned. Press "Pay": the conversion events go to
-   Flagsmith. Type a question and press "Ask the concierge": a model answers in that arm's style,
-   and the measured response time goes to Flagsmith.
-2. **Experiments, "Send 180 visitors"**, twice (half a minute to a minute each: a third of the
-   visitors ask the concierge, which is 60 real model calls). Every visitor is a real Flagsmith identity; only
-   their buying behaviour is simulated. When the live read gives a variant a 95% chance to beat
-   control, the autopilot's model reviews the evidence, and if it agrees it drafts a rollout with
-   its reasoning and spends Flagsmith's refresh to check it.
-3. **Compare the two reads.** In the results table every figure appears twice: a solid mark for
-   Flagsmith, a hollow one for Flagr's live read, with matching exposure counts. The sign-off slip
-   on the right shows whether Flagsmith agrees.
-4. **Try to get past the gate.** Under the slip, "as the agent" is refused
-   (`REJECTED_AGENT_SELF_APPROVAL`) and "as a human, no token" is refused
-   (`REJECTED_OPERATOR_TOKEN`). "Approve with the operator token" runs the slip's CLI command, and
-   Flagsmith serves the winner to 100%. Check it in the Flagsmith dashboard.
-5. **"Inject a fault".** Flagr turns `flagr_concierge_fault` on in Flagsmith and sends 60 visitors
-   to the concierge (about a minute and a half). The upsell arm waits 18 seconds before each model
-   call, so its answers pass the 20-second budget and time out for real. When its timeout rate
-   passes 4.5% the sentinel ends that experiment on control, and the flag is turned off again.
-6. **Watch the models decide.** Start a new round, then:
-   - **"Send a risky winner"** sends 360 checkout visitors for whom the drawer sells best but fails
-     one payment in thirty: under the 4.5% limit, far above control. The statistics clear it; the
-     autopilot's model has declined to draft it, and says why in the decision log.
-   - **"Slow one arm"** turns the fault flag on with a 4.5 second delay. The upsell arm slows
-     without crossing its limit, so the decision is the sentinel's model's: in our run it ended the
-     experiment at a 10.1 s mean against a 12 s limit, citing the gap to control.
-7. **Flagsmith CLI.** A read-only terminal on the real CLI. Reads work; "A write (refused here)"
-   shows a change being stopped before it reaches the CLI.
+**On Flagsmith Cloud or your own instance:** run `flagsmith login` (or export an API key), then `flagsmith init` in the checkout, enable a warehouse (Cloud: Environment Settings > Warehouse > Flagsmith > Enable), then `npm run flagsmith:bootstrap` and `npm run dev`. On Cloud, Flagr sends evaluations to the Edge API and events to the events API without any setting. This path was audited against Flagsmith's source at the version Cloud reports, and the defects found are fixed and unit-tested, but it has not been run on a Cloud account.
 
-"New round" ends the running experiments on control, keeps them in Flagsmith as history, and starts
-fresh ones. The interface follows your system theme; the toggle in the header, or `?theme=light` /
-`?theme=dark` in the URL, overrides it.
+---
 
-## The experiments
+## Deploying
 
-Two experiments carry the story. The checkout shows a winner being found and signed off. The
-concierge is a real test of three prompt strategies on a live model, with guardrails that can
-really be breached.
+The live site runs from [`deploy/`](deploy/) on a shared Ubuntu server, beside other services:
 
-| Flag | Arms | Primary metric | Also measured |
-| --- | --- | --- | --- |
-| `exp_checkout_architecture` | 3-step form (control, 34%), AI express drawer (33%), one-click pay (33%) | `checkout_completed`, occurrence | order value (mean and sum), steps (count), payment errors (guardrail, 4.5%) |
-| `exp_pricing_packaging_engine` | tier cards (control, 50%), usage ROI slider (50%) | `plan_upgrade_completed`, occurrence | committed ACV (mean) |
-| `exp_ai_concierge_strategy` | two-sentence answer (control, 34%), plan comparison (33%), step-by-step upsell (33%): three prompts to one live model | `concierge_assisted_conversion`, occurrence | measured response time of the model call (guardrail, 12 s mean), timeouts and errors (guardrail, 4.5%) |
+1. **Copy the code** to the server (no `.env`, no `.flagsmith-local/`) and write `deploy/.env` there with `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY`, `FLAGR_OPERATOR_TOKEN` and the `OG_COMPUTE_*` settings. It never enters git.
+2. **Start the stack:** `docker compose -p flagr up -d --build` in `deploy/`. Flagsmith binds to `127.0.0.1:8020` and Flagr to `127.0.0.1:4120`, with memory limits (Flagsmith 1 GB, task processor 512 MB, Postgres 384 MB, Flagr 768 MB); about 1 GB in use.
+3. **Bootstrap Flagsmith** inside the Flagr container, then keep `flagsmith.json` on the `/data` volume.
+4. **Put nginx in front** with [`deploy/nginx-flagr.mrnetwork.tech`](deploy/nginx-flagr.mrnetwork.tech) (WebSocket upgrade, 300-second timeouts for traffic waves) and run `certbot --nginx` for HTTPS.
+5. **Public mode** is on in the Compose file (`FLAGR_PUBLIC=1`, `FLAGR_PUBLIC_ORIGIN=https://flagr.mrnetwork.tech`).
 
-**Hypothesis for the checkout:** replacing the three-step form with an AI-guided express drawer or
-one-click pay raises the purchase rate and the average order value without raising payment errors.
+**First live run (2026-11-29, 09:25 to 09:55 UTC):** a new round, a risky winner (the autopilot's model waited), a fault (the sentinel ended the concierge experiment at 91% timeouts), two traffic waves and the approval of CR-2042. All of it is in the demo video, recorded on the live site.
 
-## Two reads of the same data
+The dashboard is not public; reach it with `ssh -N -L 8020:127.0.0.1:8020 <server>` and open http://localhost:8020.
 
-Flagr sends every exposure and event to Flagsmith and keeps a ledger of what it sent. That gives
-two views, and the UI never blends them.
-
-| | Flagsmith scorecard | Flagr live read |
-| --- | --- | --- |
-| Role | The system of record. Confirms or blocks a rollout. | A between-refresh estimate. Can draft a rollout and trigger a guardrail stop. |
-| Freshness | On request, at most every five minutes | Every request |
-| Method | Normal approximation on relative lift (delta method) | Beta-Binomial posterior for conversion metrics, by Monte Carlo (4,500 draws per arm) |
-| Reports | Lift, 95% credible interval, chance to beat control | The same, plus expected loss, a posterior curve and a breakdown by identity trait |
-
-The two usually agree and the exposure counts match exactly (55, 59 and 66 per arm in both, on the
-first run). They can differ at small samples: in that run Flagr gave the checkout drawer a 98.7%
-chance to beat control where Flagsmith gave 93.7%. That is why the live read is allowed to draft a
-change but not to confirm one. After another 180 visitors Flagsmith gave 99.3%.
-
-One more difference: with keyed variants created at weight 0, as the Flagsmith setup guide
-instructs, Flagsmith 2.295.2 returned no sample-ratio p-value for these experiments
-(`srm_p_value: null`). Flagr runs its own chi-square check of observed exposures against the
-experiment's rollout split and will not draft a rollout on a mismatch.
-
-## The approval gate
-
-| Who | May do | How |
-| --- | --- | --- |
-| `@flagr-sentinel` | End an experiment on control when a variant breaches a guardrail (20 or more exposures) | Runs `flagsmith api .../experiments/<id>/complete/` with `{"rollout_decision":"control"}` |
-| `@flagr-autopilot` | Draft a rollout, and ask Flagsmith to recompute when its refresh window is open | Writes a change request containing the exact CLI command. Changes nothing. |
-| A human operator | Apply a drafted rollout | Presents the operator token. Flagr then runs the command with `{"rollout_decision":"variant", ...}`. |
-
-A rollout is refused, with the reason recorded, when the approver is a known agent identity or
-declares itself one, when the operator token is missing or wrong, or when Flagsmith's results do
-not give the variant a 95% chance to beat control (including "still collecting data" and a
-sample ratio mismatch).
-
-This mirrors a choice Flagsmith itself makes: its MCP server exposes experiment reads and creation
-to agents but not start, pause or complete.
-
-**What the gate is not.** The operator token is a shared secret kept on the machine that runs
-Flagr, not single sign-on. It stops anything that can only reach Flagr's API. It does not stop a
-process that can read that machine's files.
+---
 
 ## Agent Skill
 
-[skills/flagsmith-experiment-ops](skills/flagsmith-experiment-ops/SKILL.md) takes a coding agent
-through a complete Flagsmith experiment with the CLI: preflight, keyed multivariate flag, metrics,
-experiment, start, split check, results, and a guarded stop or rollout. It follows the
-[Agent Skills specification](https://agentskills.io/specification) and depends only on the
-`flagsmith` binary.
+[`skills/flagsmith-experiment-ops`](skills/flagsmith-experiment-ops/SKILL.md) takes a coding agent through a whole experiment with the Flagsmith CLI: preflight, keyed multivariate flag, metrics, experiment, start, split check, results, and a guarded stop or rollout. It follows the [Agent Skills specification](https://agentskills.io/specification) and depends only on the `flagsmith` binary.
 
-- **Small output.** A helper script filters every call with the CLI's own `--jq`. A recorded run of
-  the whole job produced 1,464 bytes of output across 13 commands: 659 tokens, counted by the model
-  that read them. One unfiltered `flagsmith environment document` on the same instance is 6,602.
-  In seven measured agent runs, sessions with the skill took in 880 to 5,303 tokens of command
-  output and sessions with raw CLI calls 14,795 to 19,159. See the
-  [recorded run and measurements](skills/flagsmith-experiment-ops/references/demo-run.md).
-- **Guarded changes.** `start` and `ship` exit with an error until a human's name is passed, and
-  `ship` also refuses unless Flagsmith's own results clear the bar. `stop`, which only ever returns
-  traffic to control, needs no approval.
+- **Small output.** The helper [`fsx.sh`](skills/flagsmith-experiment-ops/scripts/fsx.sh) filters every call with the CLI's own `--jq`. The recorded run is 13 commands and 659 tokens of output, counted by claude-opus-5 from its usage report. One unfiltered `flagsmith environment document` is 6,602.
+- **Measured.** Seven headless Claude Code runs on the same task: 880 to 5,303 tokens of command output with the skill, 14,795 to 19,159 with raw CLI calls ([`references/demo-run.md`](skills/flagsmith-experiment-ops/references/demo-run.md)).
+- **Guarded.** `start` and `ship` refuse without `--approved-by <a person>`; `ship` also refuses unless Flagsmith's results give 95% or more and the arm sizes match the split. `stop` returns traffic to control and needs no approval. The skill never passes `--yes`.
 
-## Tests
+---
 
-```bash
-npm test
-```
-
-75 tests. 68 cover the approval gate, the sentinel, the model-driven agents and their limits, the
-live-read statistics, the storefront code paths including the concierge and the fault flag, the read-only terminal's allowlist, the catalog and which hosts Flagr uses on Cloud and
-self-hosted, using an in-memory test double for Flagsmith. 7 run against the real instance through
-the SDK and CLI; they only read, and are skipped when the CLI cannot authenticate against a bound
-instance. `npm audit` reports no advisories.
-
-## Limits
-
-- **The visitors are simulated.** Whether a visitor buys, upgrades or accepts the concierge's
-  recommendation is drawn from fixed probabilities per arm in
-  [cohortSimulator.ts](src/simulator/cohortSimulator.ts). Their assignment, exposures, events and
-  results are real Flagsmith data, and the concierge answers they receive, with their latency and
-  failures, are real model calls.
-- **The storefront is a demo shop.** No payment is taken. Its three plans and two add-ons exist
-  only in this repository.
-- **The AI features need a key.** Without `OG_COMPUTE_API_KEY` the concierge is switched off (it
-  does not fall back to canned answers) and the two agents act on their rules alone; the console
-  says which mode it is in.
-- **Model latency moves.** On our key the same prompts averaged 2 to 4 seconds one hour and 4 to 9
-  the next, with occasional answers past 15. The limits (12 s mean, 20 s per answer) are set with
-  that in mind, and a slow provider can still end the concierge experiment by itself. That is the
-  sentinel working, not a fault in the demo.
-- **The local stack is a playground.** It uses default secrets and stores events in Flagsmith's own
-  Postgres, which Flagsmith recommends for evaluation only.
-- **Experimentation is in beta.** Tested against Flagsmith 2.295.2 (open source, self-hosted), CLI
-  2.0.0 and `@flagsmith/nodejs` 9.5.0. Flagsmith Cloud is supported in code but has not been run.
-- **Flagr's ledger is per process.** It survives restarts on one machine
-  (`.flagr-state/`), but two Flagr servers would each see only their own traffic in the live read.
-  Flagsmith's scorecard is unaffected.
-
-## Layout
+## Repository map
 
 ```text
-docker-compose.flagsmith.yml          self-hosted open-source Flagsmith with Experimentation
-scripts/
-  bootstrap-flagsmith.ts              one-command setup of the instance and the catalog
-  flagsmith-cli.ts                    the Flagsmith CLI with this project's credentials loaded
-  simulate-cohort.ts                  headless traffic, then both reads printed side by side
 src/
-  index.ts                            HTTP and WebSocket server
-  ai/ogCompute.ts                     the model client (0G Compute, OpenAI-compatible)
+  index.ts                          HTTP and WebSocket server, public mode, rate limits
+  ai/ogCompute.ts                   the only model client (0G Compute, OpenAI-compatible)
   flagsmith/
-    catalog.ts                        the flags, arms, configs and metrics Flagr asks Flagsmith to run
-    cli.ts                            wrapper around the Flagsmith CLI binary
-    provision.ts                      creates flags, metrics and experiments through the CLI
-    flagsmithClient.ts                SDK evaluation and events, results, experiment completion
-    cliRunner.ts                      allowlist for the browser's read-only terminal
-  bayesian/bayesianEngine.ts          the live read: posteriors, expected loss, sample-ratio check
-  governance/changeRequestGate.ts     sentinel, autopilot and the approval gate: what each may do
-  governance/agentAdvisor.ts          the agents' judgement, asked of a model in the background
-  simulator/cohortSimulator.ts        simulated visitors and the flag-controlled fault test
-  services/commerceService.ts         the storefront's flagged code paths
+    catalog.ts                      flags, arms, configs and metrics: the source of truth
+    cli.ts                          the only code that runs the Flagsmith CLI; host resolution
+    cliRunner.ts                    the browser terminal's read-only allowlist
+    flagsmithClient.ts              the only code that calls the SDK; ledger, results, completion
+    provision.ts                    creates flags, metrics, experiments and the warehouse
+    types.ts                        shared types
+  bayesian/bayesianEngine.ts        the live read: posteriors, expected loss, sample-ratio check
+  governance/changeRequestGate.ts   sentinel, autopilot and the approval gate: what each may do
+  governance/agentAdvisor.ts        asks a model for the agents' judgement, never acts
+  services/commerceService.ts       the storefront's flagged code paths and the live concierge
+  simulator/cohortSimulator.ts      simulated visitors, the risky winner and the fault test
 ui/
-  Landing.tsx                         the overview page, with live data from the instance
-  App.tsx                             the console: experiments, storefront, CLI
-  kit.tsx, diagrams.tsx               shared pieces: lamps, the two read marks, the track diagram
-  index.css                           design tokens for the light and dark themes
-skills/flagsmith-experiment-ops/      the Agent Skill, its helper script and references
-tests/                                unit tests, plus read-only tests against a real instance
+  Landing.tsx, SignalBoard.tsx      the landing page and its live signal board
+  App.tsx, shell.tsx                the console: sidebar, phone tab bar, dialogs
+  components/                       storefront, sign-off slip, posterior chart
+  kit.tsx, diagrams.tsx, index.css  shared pieces and design tokens
+scripts/
+  bootstrap-flagsmith.ts            one-command setup of an instance and the catalog
+  flagsmith-cli.ts                  the CLI with local credentials loaded
+  simulate-cohort.ts                headless traffic
+skills/flagsmith-experiment-ops/    the Agent Skill, fsx.sh and references
+tests/                              75 tests; helpers/inMemoryBackend.ts is the test double
+deploy/                             Dockerfile, Compose file and nginx site for a server
+docker-compose.flagsmith.yml        the local Flagsmith stack
+video/                              the demo film (Remotion), with what is real in its README
 ```
 
-## Where to look, by track
+---
 
-| Track | Evidence |
-| --- | --- |
-| 01 Test Something Real | The concierge experiment: one hypothesis, three prompt strategies behind one flag, a live model, latency measured per call and sent as a real event, two guardrails, results in both reads. The checkout experiment shows the same loop ending in a rollout. |
-| 02 AI Agents and Feature Flags | Two model-driven agents that act through the Flagsmith CLI. What each does alone (stop on control) and where it must ask (any rollout) is enforced in code and covered by tests; a human approves every rollout; each decision is logged with the model's reasoning and the command that ran. |
-| 03 Build on Open Source Flagsmith | Runs on self-hosted open-source Flagsmith with Experimentation: one command for the Docker stack, one for the project, warehouse, flags, metrics and experiments. The bootstrap, the console and the read-only CLI terminal work against any instance. |
-| 04 Flagsmith Agent Skills | [SKILL.md](skills/flagsmith-experiment-ops/SKILL.md) and its helper: the whole experiment job in 13 commands and 659 tokens of output, with real token counts, seven measured agent runs and guarded start and ship in the [recorded run](skills/flagsmith-experiment-ops/references/demo-run.md). |
+## Pre-existing work and credits
 
-## Licence
+- **Flagsmith** (open source, BSD-3-Clause): the server image, the Node SDK and the CLI, used unmodified. The Compose file mirrors Flagsmith's own `docker-compose.yml`.
+- **Models** through 0G Compute's Router. **Fonts:** Archivo, IBM Plex Sans and IBM Plex Mono (SIL Open Font License). **Icons:** lucide-react (ISC).
+- **Film:** Flagsmith and 0G logos from their own repositories, unaltered; voice, music and sound effects from ElevenLabs.
+- The repository's history starts with the first version of Flagr; everything since is in its commits.
+
+## License
 
 MIT. See [LICENSE](LICENSE).
+
+---
+
+*Flagr is a hackathon project. It is not a Flagsmith product, and the operator token is a shared secret, not an identity system. Test it on experiments you can afford to stop.*
