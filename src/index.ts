@@ -144,8 +144,12 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
 
   // This server can end experiments, so a page on another site must not be able to drive it.
   // Browsers attach Origin to cross-site requests; only local origins are accepted.
+  // A public deployment (FLAGR_PUBLIC=1) also accepts its own origin (FLAGR_PUBLIC_ORIGIN).
+  const publicMode = process.env.FLAGR_PUBLIC === '1';
+  const publicOrigin = (process.env.FLAGR_PUBLIC_ORIGIN || '').replace(/\/+$/, '');
   const isLocalOrigin = (origin: string | undefined): boolean => {
     if (!origin) return true; // same-origin navigation, curl, server-side callers
+    if (publicOrigin && origin.replace(/\/+$/, '') === publicOrigin) return true;
     try {
       return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname);
     } catch {
@@ -153,9 +157,58 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
     }
   };
 
+  /**
+   * Public demo mode. Anyone can browse, use the storefront and ask the concierge (rate-limited,
+   * because each question is a paid model call). Actions that change the shared experiments or
+   * send waves of model calls need the operator token, like an approval does.
+   */
+  const OPERATOR_ONLY = new Set(['/api/reset', '/api/simulate/cohort', '/api/simulate/chaos-guardrail']);
+  const operatorOk = (req: http.IncomingMessage): boolean => {
+    const presented = req.headers['x-operator-token'];
+    if (typeof presented !== 'string' || !presented) return false;
+    const a = crypto.createHash('sha256').update(presented.trim()).digest();
+    const b = crypto.createHash('sha256').update(operatorToken).digest();
+    return crypto.timingSafeEqual(a, b);
+  };
+  const hits = new Map<string, number[]>();
+  /** True when this caller has used up `max` requests of this kind in the last `windowMs`. */
+  const limited = (key: string, max: number, windowMs: number): boolean => {
+    const now = Date.now();
+    const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+    if (recent.length >= max) {
+      hits.set(key, recent);
+      return true;
+    }
+    recent.push(now);
+    hits.set(key, recent);
+    return false;
+  };
+  const clientIp = (req: http.IncomingMessage): string =>
+    String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '?').split(',')[0].trim();
+
   const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || '/', 'http://localhost');
     const pathname = urlObj.pathname;
+
+    if (publicMode && req.method === 'POST') {
+      if (OPERATOR_ONLY.has(pathname) && !operatorOk(req)) {
+        sendJson(res, 403, {
+          code: 'OPERATOR_ONLY',
+          error:
+            'This is a public demo. Sending traffic, injecting a fault and starting a new round change the shared experiments and spend model credits, so they need the operator token.',
+        });
+        return;
+      }
+      const ip = clientIp(req);
+      const concierge = pathname === '/api/commerce/ai-concierge';
+      if (
+        limited(`all:${ip}`, 60, 60_000) ||
+        (concierge && (limited(`concierge:${ip}`, 8, 10 * 60_000) || limited('concierge:everyone', 150, 60 * 60_000)))
+      ) {
+        sendJson(res, 429, { code: 'RATE_LIMITED', error: 'Too many requests from this visitor. Try again in a few minutes.' });
+        return;
+      }
+    }
 
     if (req.method !== 'GET' && !isLocalOrigin(req.headers.origin)) {
       sendJson(res, 403, { error: 'Cross-origin requests are not accepted.' });
