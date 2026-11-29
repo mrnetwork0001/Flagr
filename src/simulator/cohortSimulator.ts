@@ -24,6 +24,7 @@ const QUESTIONS = [
 ];
 export class PersonaCohortSimulator {
   private sessionCounter = 0;
+  private riskyDrawerVisits = 0;
   private prngState = 20261128;
   /** Makes identities unique across server restarts and experiment rounds. */
   private readonly runTag = Date.now().toString(36);
@@ -36,7 +37,7 @@ export class PersonaCohortSimulator {
     private readonly backend: ExperimentBackend,
     private readonly commerce: CommerceExecutionService | null = null,
     private readonly concurrency = 8,
-    private readonly conciergeConcurrency = 12
+    private readonly conciergeConcurrency = 8
   ) {}
 
   private nextRand(): number {
@@ -56,7 +57,7 @@ export class PersonaCohortSimulator {
    */
   public async runCohortBatch(
     count = 150,
-    options: { targetFeature?: string; everyoneAsksConcierge?: boolean } = {}
+    options: { targetFeature?: string; everyoneAsksConcierge?: boolean; riskyWinner?: boolean } = {}
   ): Promise<{ sessionsProcessed: number; exposuresRecorded: number; eventsTracked: number; conciergeCalls: number }> {
     const startExposures = this.backend.getExposures().length;
     const startEvents = this.backend.getTrackedEvents().length;
@@ -112,7 +113,12 @@ export class PersonaCohortSimulator {
         for (let s = 0; s < stepsCount; s++) {
           if (this.nextRand() < 0.72) track('checkout_steps_interacted', 1);
         }
-        if (this.nextRand() < errorProb) {
+        // The "risky winner" scenario: the drawer still sells best, but exactly one in thirty of
+        // its payments fails. That is under the 4.5% limit and well above control, which is the
+        // kind of evidence the autopilot's model is there to weigh.
+        const riskyFailure =
+          options.riskyWinner && flag.variant_key === 'variant_a_ai_drawer' && ++this.riskyDrawerVisits % 30 === 0;
+        if (riskyFailure || (!options.riskyWinner && this.nextRand() < errorProb)) {
           track('checkout_error_triggered', 1);
         } else if (this.nextRand() < convProb) {
           const jitter = (this.nextRand() - 0.5) * 36;
@@ -193,8 +199,11 @@ export class PersonaCohortSimulator {
    * a wave of visitors who all ask the concierge, then turns the flag off again. While it is on,
    * the upsell agent waits before every model call, so the visitors Flagsmith assigns to
    * `variant_b_aggressive_upsell` get slow answers and timeouts that are measured, not invented.
+   *
+   * With the default delay the answers time out and the guardrail is crossed. A smaller `delayMs`
+   * slows the arm without breaking it, which leaves the decision to the sentinel's model.
    */
-  public async injectVariantBGuardrailBreach(sessions = 60): Promise<{
+  public async injectVariantBGuardrailBreach(sessions = 60, delayMs?: number): Promise<{
     sessionsInjected: number;
     conciergeCalls: number;
     targetVariant: string;
@@ -204,7 +213,7 @@ export class PersonaCohortSimulator {
     if (!this.commerce?.conciergeAvailable) {
       throw new Error('The fault test needs the AI concierge, which needs OG_COMPUTE_API_KEY in .env.');
     }
-    const on = await this.backend.setConciergeFault(true);
+    const on = await this.backend.setConciergeFault(true, delayMs);
     if (on.exit_code !== 0) throw new Error(`Could not turn the fault flag on: ${on.stderr || on.stdout}`);
     let stats;
     let off;

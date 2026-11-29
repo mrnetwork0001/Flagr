@@ -273,8 +273,10 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
       if (req.method === 'POST' && pathname === '/api/simulate/cohort') {
         const body = await readJsonBody(req);
         const count = Math.min(500, Math.max(10, Number(body.count || 180)));
+        const risky = body.scenario === 'risky_winner';
         const simStats = await simulator.runCohortBatch(count, {
-          targetFeature: body.target_feature ? String(body.target_feature) : undefined,
+          targetFeature: risky ? 'exp_checkout_architecture' : body.target_feature ? String(body.target_feature) : undefined,
+          riskyWinner: risky,
         });
         const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('COHORT_SIMULATED');
@@ -290,7 +292,9 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
       if (req.method === 'POST' && pathname === '/api/simulate/chaos-guardrail') {
         const body = await readJsonBody(req);
         const sessions = Math.min(150, Math.max(30, Number(body.sessions || 60)));
-        const chaos = await simulator.injectVariantBGuardrailBreach(sessions);
+        // A delay below the default slows the arm without making it time out.
+        const delayMs = body.delay_ms ? Math.min(9000, Math.max(500, Number(body.delay_ms))) : undefined;
+        const chaos = await simulator.injectVariantBGuardrailBreach(sessions, delayMs);
         const cycle = await governance.evaluateAutopilotCycle();
         broadcastSnapshot('GUARDRAIL_BREACH_HANDLED');
         sendJson(res, 200, {
