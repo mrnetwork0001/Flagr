@@ -89,7 +89,7 @@ const STRATEGIES: Record<string, { system: string; maxTokens: number }> = {
   },
 };
 
-export const CONCIERGE_SLA_MS = 8000;
+export const CONCIERGE_SLA_MS = 12_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

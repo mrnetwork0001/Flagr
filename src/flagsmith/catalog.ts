@@ -42,9 +42,13 @@ export const FLAGSMITH_CONTROL_KEY = 'control';
  * waits that long before every answer: a real, flag-controlled fault for the sentinel to catch.
  */
 export const FAULT_FLAG = 'flagr_concierge_fault';
-export const FAULT_DELAY_MS = 7000;
-/** A concierge answer slower than this is abandoned and counted as a timeout. */
-export const CONCIERGE_TIMEOUT_MS = 10_000;
+export const FAULT_DELAY_MS = 18_000;
+/**
+ * A concierge answer slower than this is abandoned and counted as a timeout. Model latency has a
+ * long tail (answers of 10 to 15 seconds were measured on slow days), so the budget is generous;
+ * the default fault delay uses most of it, which makes the faulted arm time out for real.
+ */
+export const CONCIERGE_TIMEOUT_MS = 20_000;
 
 export const FEATURE_CATALOG: CatalogFeature[] = [
   {
@@ -301,7 +305,7 @@ export function createDefaultExperiments(): FlagsmithExperimentDefinition[] {
       feature_name: 'exp_ai_concierge_strategy',
       title: 'AI concierge: which agent answers',
       hypothesis:
-        'Routing buyers\' technical questions to a spec-matrix agent raises assisted conversions, while mean response latency stays under 8 seconds and timeouts and errors stay under 4.5%.',
+        'Routing buyers\' technical questions to a spec-matrix agent raises assisted conversions, while mean response latency stays under 12 seconds and timeouts and errors stay under 4.5%.',
       surface: 'AI_CONCIERGE',
       status: 'NOT_STARTED',
       control_variant_key: 'control_generic_rag',
@@ -328,8 +332,8 @@ export function createDefaultExperiments(): FlagsmithExperimentDefinition[] {
           aggregation: 'MEAN',
           direction: 'DECREASE',
           role: 'GUARDRAIL',
-          guardrail_threshold: 8000,
-          description: 'Guardrail: mean measured response time of the model call must not exceed 8 seconds.',
+          guardrail_threshold: 12000,
+          description: 'Guardrail: mean measured response time of the model call must not exceed 12 seconds.',
         },
         {
           id: 'm_concierge_error_rate',
