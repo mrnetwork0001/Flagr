@@ -233,8 +233,9 @@ The bootstrap creates an account only on a brand-new self-hosted instance, never
 - **No agent holds the token.** Approval checks the token with a constant-time comparison and refuses known agent identities even with a valid one.
 - **Kill switch.** Turning `flagr_sentinel_armed` off in Flagsmith stops the sentinel acting; breaches are still logged.
 - **The browser terminal is read-only.** The command must come first, writes are refused before they reach the CLI, and redirects, `--sdk`, `--yes` and key listings are blocked ([`src/flagsmith/cliRunner.ts`](src/flagsmith/cliRunner.ts)).
+- **A restart loses nothing.** The ledger of what was sent, the decision log, the sign-off slips and the models' past decisions are kept in `.flagr-state/` and read back at start.
 - **The public site is locked.** With `FLAGR_PUBLIC=1`, new rounds, traffic waves and the fault test need the operator token; every visitor is limited to 60 requests a minute, and concierge questions to 8 per 10 minutes per visitor and 150 an hour overall. Requests from other origins are refused.
-- **Tests:** 75 passing, 68 offline with an in-memory test double for Flagsmith and 7 read-only against the real instance (see Test status below). `npm audit`: 0 advisories.
+- **Tests:** 76 passing, 69 offline with an in-memory test double for Flagsmith and 7 read-only against the real instance (see Test status below). `npm audit`: 0 advisories.
 
 **What the gate is not.** The operator token is a shared secret on the machine that runs Flagr, not single sign-on. It stops anything that can only reach Flagr's API; it does not stop a process that can read that machine's files.
 
@@ -308,7 +309,7 @@ npm run simulate:cohort 180      # headless traffic, then both reads side by sid
 
 ```text
 Test Files  8 passed (8)
-     Tests  75 passed (75)
+     Tests  76 passed (76)
 ```
 
 **On Flagsmith Cloud or your own instance:** run `flagsmith login` (or export an API key), then `flagsmith init` in the checkout, enable a warehouse (Cloud: Environment Settings > Warehouse > Flagsmith > Enable), then `npm run flagsmith:bootstrap` and `npm run dev`. On Cloud, Flagr sends evaluations to the Edge API and events to the events API without any setting. This path was audited against Flagsmith's source at the version Cloud reports, and the defects found are fixed and unit-tested, but it has not been run on a Cloud account.
@@ -369,7 +370,7 @@ scripts/
   flagsmith-cli.ts                  the CLI with local credentials loaded
   simulate-cohort.ts                headless traffic
 skills/flagsmith-experiment-ops/    the Agent Skill, fsx.sh and references
-tests/                              75 tests; helpers/inMemoryBackend.ts is the test double
+tests/                              76 tests; helpers/inMemoryBackend.ts is the test double
 deploy/                             Dockerfile, Compose file and nginx site for a server
 docker-compose.flagsmith.yml        the local Flagsmith stack
 video/                              the demo film (Remotion), with what is real in its README

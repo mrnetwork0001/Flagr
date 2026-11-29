@@ -53,7 +53,7 @@ The same flow runs two more experiments, including an AI concierge where each ar
 
 **[Track 1] Experiment results**
 
-Upload 2 or 3 screenshots of experiment #5's Results in the Flagsmith dashboard (see "Screenshots" below).
+Two screenshots of experiment #5 in the Flagsmith dashboard: its overview (completed, winner confirmed, rolled out) and its results table.
 
 **[Track 2] How does your agent work with Flagsmith?**
 
@@ -102,15 +102,3 @@ Got in the way:
 - One results refresh per five minutes is fine for people and tight for automation; a webhook when results are recomputed would remove the polling.
 
 Next: guardrail limits as a first-class field on an experiment metric, so tools like ours read them from Flagsmith instead of defining them.
-
-## Screenshots for Track 1
-
-The live server's Flagsmith dashboard is only reachable through an SSH tunnel. In Terminal:
-
-```bash
-ssh root@38.49.213.208 "docker exec flagr-flagr-1 cat /data/admin-login.txt"   # dashboard login
-ssh -N -L 8020:127.0.0.1:8020 root@38.49.213.208                                 # leave running
-```
-
-Open http://localhost:8020, log in, go to project flagr-arena > Experiments > experiment #5
-("Pricing: tier cards or usage slider"), and screenshot its results.
