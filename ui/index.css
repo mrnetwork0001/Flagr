@@ -133,6 +133,47 @@
   .link {
     @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
   }
+  /* The hero headline: very large, very wide. */
+  .hero-type {
+    @apply font-display font-extrabold;
+    font-stretch: 125%;
+    font-size: clamp(1.5rem, 6.6vw, 5.75rem);
+    line-height: 0.94;
+    letter-spacing: -0.035em;
+  }
+  /*
+   * Outlined type. The same idea as the hollow mark: what an agent may do is an estimate, drawn
+   * in outline; what a person signs is the record, drawn solid.
+   */
+  .hollow-type {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(var(--ink));
+    paint-order: stroke fill;
+  }
+  @supports not (-webkit-text-stroke: 1px black) {
+    .hollow-type {
+      color: rgb(var(--ink));
+    }
+  }
+  /* Behind the hero: a field of points that fades out, and a low glow in the accent. */
+  .hero-field::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgb(var(--ink) / 0.22) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(120% 90% at 78% 30%, black 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(120% 90% at 78% 30%, black 0%, transparent 72%);
+    pointer-events: none;
+  }
+  .hero-field::after {
+    content: '';
+    position: absolute;
+    inset: auto -10% -45% 35%;
+    height: 80%;
+    background: radial-gradient(closest-side, rgb(var(--accent) / 0.2), transparent);
+    pointer-events: none;
+  }
   /* A faint drafting grid, used behind the hero diagram only. */
   .drafting-grid {
     background-image: linear-gradient(rgb(var(--rule) / 0.55) 1px, transparent 1px),
@@ -169,6 +210,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The moving traffic on the signal board is SMIL, which CSS cannot slow: hide it instead. */
+  .board-dot {
+    display: none;
+  }
   html {
     scroll-behavior: auto;
   }

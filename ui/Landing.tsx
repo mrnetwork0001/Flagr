@@ -25,6 +25,7 @@ import {
 } from './kit';
 import { Burger, Drawer } from './shell';
 import { ByteBars, ExperimentStatus, RefreshTimeline, TrackDiagram } from './diagrams';
+import { SignalBoard } from './SignalBoard';
 
 type ConsoleTab = 'WAR_ROOM' | 'STOREFRONT' | 'CLI_TERMINAL';
 
@@ -40,7 +41,23 @@ interface LiveState {
   official_results: Record<string, OfficialExperimentResults | null>;
   change_requests: FlagsmithChangeRequest[];
   totals: { exposures: number; tracked_events: number; change_requests: number };
+  agents?: {
+    mode: 'model' | 'rules';
+    model: string | null;
+    recent: Array<{
+      role: 'sentinel' | 'autopilot';
+      decision: string | null;
+      rationale: string;
+      model: string;
+      latency_ms: number;
+      decided_at: string;
+      error: string | null;
+    }>;
+  };
 }
+
+/** How each model decision reads on the lamp scale: stopping is red, holding back amber. */
+const VERDICT_TONE: Record<string, Signal> = { stop: 'stop', wait: 'hold', watch: 'hold', draft: 'go' };
 
 const STATUS_COPY: Record<ExperimentStatus, { text: string; signal: Signal }> = {
   RUNNING: { text: 'Running', signal: 'go' },
@@ -152,6 +169,7 @@ export const Landing: React.FC<LandingProps> = ({ onLaunchWarRoom }) => {
   const [live, setLive] = useState<LiveState | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [boardIndex, setBoardIndex] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -177,7 +195,8 @@ export const Landing: React.FC<LandingProps> = ({ onLaunchWarRoom }) => {
   }, []);
 
   const fs = live?.flagsmith;
-  const headline = live?.experiments[0];
+  const headline = live?.experiments[boardIndex] ?? live?.experiments[0];
+  const lastVerdict = live?.agents?.recent[0];
   const headlineState = headline
     ? live?.environment_document.feature_states.find((f) => f.feature.name === headline.feature_name)
     : undefined;
@@ -273,78 +292,86 @@ export const Landing: React.FC<LandingProps> = ({ onLaunchWarRoom }) => {
       </Drawer>
 
       {/* Hero */}
-      <section>
-        <div className="mx-auto grid max-w-landing gap-x-10 gap-y-12 px-4 pb-16 pt-14 sm:px-4 lg:grid-cols-12 lg:pb-24 lg:pt-20">
-          <div className="min-w-0 lg:col-span-7">
-            <p className="label">Guardrails and sign-off for Flagsmith Experimentation</p>
-            <h1 className="display mt-5 text-4xl sm:text-5xl lg:text-[4.25rem] lg:leading-[1.02]">
-              An agent can stop your experiment.
-              <span className="block text-accent">Only a human can ship it.</span>
-            </h1>
-            <p className="mt-7 max-w-prose text-lg text-ink-2">
-              Flagsmith assigns the variants, records the exposures and computes the results. Flagr
-              watches the experiment between Flagsmith&rsquo;s five-minute refreshes, ends it on
-              control the moment a guardrail breaks, and lets a winner ship only when
-              Flagsmith&rsquo;s own scorecard and a human both agree.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button variant="accent" size="lg" onClick={() => onLaunchWarRoom('WAR_ROOM')}>
-                Open the console
-              </Button>
-              <Button variant="outline" size="lg" onClick={() => onLaunchWarRoom('STOREFRONT')}>
-                Visit the flagged storefront
-              </Button>
+      <section className="hero-field relative overflow-hidden border-b border-rule">
+        <div className="relative mx-auto max-w-landing px-4 pb-10 pt-10 sm:px-4 lg:pt-12">
+          <p className="label flex min-w-0 items-start gap-2.5 [&>span]:mt-0.5">
+            <Lamp signal={fs?.connected ? 'go' : unreachable ? 'stop' : 'off'} pulse={fs?.connected} />
+            {fs?.connected
+              ? `Live \u00b7 Flagsmith ${fs.flagsmith_version ?? ''} \u00b7 ${fs.project.name} / ${fs.environment_name}`
+              : unreachable
+              ? 'Flagr server not reachable'
+              : 'Connecting to Flagsmith\u2026'}
+          </p>
+
+          <h1 className="hero-type mt-5">
+            <span className="hollow-type block">An agent can stop</span>
+            <span className="hollow-type block">your experiment.</span>
+            <span className="block text-accent">Only a human</span>
+            <span className="block text-accent">can ship it.</span>
+          </h1>
+
+          <div className="mt-9 grid gap-x-12 gap-y-10 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-4">
+              <p className="text-lg leading-relaxed text-ink-2">
+                Flagsmith assigns the variants, records the exposures and computes the results. Flagr
+                watches between Flagsmith&rsquo;s five-minute refreshes with two model-driven agents:
+                one may end an experiment on control, the other may only draft a rollout. Shipping
+                takes Flagsmith&rsquo;s own scorecard and a human.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Button variant="accent" size="lg" onClick={() => onLaunchWarRoom('WAR_ROOM')}>
+                  Open the console
+                </Button>
+                <Button variant="outline" size="lg" onClick={() => onLaunchWarRoom('STOREFRONT')}>
+                  Visit the flagged storefront
+                </Button>
+              </div>
+              <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <Hollow className="text-ink" /> hollow: an estimate, an agent
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Solid className="text-accent" /> solid: the record, a person
+                </span>
+              </p>
             </div>
 
-            <dl className="mt-12 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-5 border-t border-rule pt-6 sm:grid-cols-4">
-              {[
-                { k: 'Exposures sent', v: live ? live.totals.exposures.toLocaleString() : '\u2014' },
-                { k: 'Events sent', v: live ? live.totals.tracked_events.toLocaleString() : '\u2014' },
-                {
-                  k: 'Events in Flagsmith',
-                  v: fs?.warehouse?.total_events_received?.toLocaleString() ?? '\u2014',
-                },
-                { k: 'Sentinel', v: fs ? (fs.sentinel_armed ? 'Armed' : 'Disarmed') : '\u2014' },
-              ].map((item) => (
-                <div key={item.k}>
-                  <dt className="label whitespace-nowrap">{item.k}</dt>
-                  <dd className="num mt-1.5 text-2xl text-ink">{item.v}</dd>
+            {/* The signal board: one experiment, drawn from this instance */}
+            <div className="min-w-0 lg:col-span-8">
+              <div className="border border-ink/80 bg-surface/80 backdrop-blur-sm">
+                <div className="flex items-stretch border-b border-ink/80" role="tablist" aria-label="Experiment on the board">
+                  {(live?.experiments ?? []).map((exp, i) => (
+                    <button
+                      key={exp.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === boardIndex}
+                      onClick={() => setBoardIndex(i)}
+                      className={`flex min-w-0 flex-1 items-center gap-2 border-r border-rule px-3 py-2.5 text-left font-mono text-2xs last:border-r-0 ${
+                        i === boardIndex ? 'bg-paper text-ink' : 'text-ink-3 hover:text-ink'
+                      }`}
+                    >
+                      <Lamp signal={STATUS_COPY[exp.status].signal} />
+                      <span className="truncate">{exp.feature_name.replace(/^exp_/, '')}</span>
+                    </button>
+                  ))}
+                  {!live && <span className="label px-4 py-2.5">Signal board</span>}
                 </div>
-              ))}
-            </dl>
-          </div>
 
-          {/* Live panel: the headline experiment, drawn from this instance */}
-          <div className="min-w-0 lg:col-span-5">
-            <div className="border border-ink bg-surface">
-              <div className="flex items-center justify-between gap-3 border-b border-ink px-4 py-2.5">
-                <span className="label !text-ink">Live from this instance</span>
-                <span className="flex items-center gap-2 font-mono text-2xs text-ink-2">
-                  <Lamp signal={fs?.connected ? 'go' : unreachable ? 'stop' : 'off'} pulse={fs?.connected} />
-                  {fs?.connected
-                    ? `Flagsmith ${fs.flagsmith_version ?? ''}`
-                    : unreachable
-                    ? 'Flagr server not reachable'
-                    : 'Connecting\u2026'}
-                </span>
-              </div>
-
-              {live && headline && headlineState ? (
-                <>
-                  <div className="drafting-grid border-b border-rule px-4 pb-4 pt-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="truncate font-mono text-sm font-medium">{headline.feature_name}</div>
-                        <div className="mt-0.5 text-xs text-ink-3">
-                          Flagsmith experiment #{headline.flagsmith_experiment_id ?? '?'},{' '}
-                          {headlineReport?.total_exposures ?? 0} identities exposed
-                        </div>
+                {live && headline && headlineState ? (
+                  <>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pt-3.5">
+                      <div className="min-w-0 text-sm font-medium">{headline.title}</div>
+                      <div className="font-mono text-2xs text-ink-3">
+                        Flagsmith experiment #{headline.flagsmith_experiment_id ?? '?'} &middot;{' '}
+                        {headlineReport?.total_exposures ?? 0} identities &middot; {STATUS_COPY[headline.status].text.toLowerCase()}
                       </div>
-                      <Tag tone={STATUS_COPY[headline.status].signal}>{STATUS_COPY[headline.status].text}</Tag>
                     </div>
-                    <TrackDiagram
-                      className="mt-4"
-                      status={headline.status}
+                    <div className="scroll-thin overflow-x-auto">
+                    <SignalBoard
+                      className="min-w-[640px] px-2 pb-2 pt-1"
+                      state={headline.status}
+                      keys={keys.map((k) => k.signal === 'go')}
                       arms={headlineState.multivariate_feature_state_values.map((arm) => {
                         const stat = headlineReport?.metric_reports[headlineReport.primary_metric_id]?.find(
                           (s) => s.variant_key === arm.key
@@ -352,44 +379,78 @@ export const Landing: React.FC<LandingProps> = ({ onLaunchWarRoom }) => {
                         const isControl = arm.key === headline.control_variant_key;
                         return {
                           key: arm.key,
-                          label: isControl ? 'control' : undefined,
+                          isControl,
                           weight: arm.default_percentage_allocation,
-                          detail: (
-                            <span className="num block w-14 text-sm text-ink-2">
-                              {isControl || !stat || !headlineReport?.total_exposures
-                                ? '\u2014'
-                                : `${stat.chance_to_beat_control_pct}%`}
-                            </span>
-                          ),
+                          chance: isControl || !stat || !stat.exposures ? null : stat.chance_to_beat_control_pct,
                         };
                       })}
                     />
-                    <p className="mt-2 text-right font-mono text-2xs text-ink-3">
-                      share of traffic, then live chance to beat control
-                    </p>
-                  </div>
-
-                  <div className="px-4 py-3.5">
-                    <div className="label">A rollout needs all three</div>
-                    <ul className="mt-2 divide-y divide-rule">
-                      {keys.map((key) => (
-                        <li key={key.name} className="flex items-center gap-3 py-2">
-                          <Lamp signal={key.signal} />
-                          <span className="flex-1 text-sm">{key.name}</span>
-                          <span className="num text-xs text-ink-2">{key.state}</span>
+                    </div>
+                    <ul className="grid border-t border-rule sm:grid-cols-3">
+                      {keys.map((key, k) => (
+                        <li key={key.name} className="flex items-start gap-2.5 border-b border-rule px-4 py-3 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
+                          <Lamp signal={key.signal} className="mt-1" />
+                          <span className="min-w-0">
+                            <span className="block text-xs font-medium">
+                              Key {k + 1}: {key.name}
+                            </span>
+                            <span className="num block truncate text-2xs text-ink-3">{key.state}</span>
+                          </span>
                         </li>
                       ))}
                     </ul>
+                  </>
+                ) : (
+                  <div className="px-4 py-16 text-sm text-ink-2">
+                    {unreachable
+                      ? 'The board draws a running experiment from Flagsmith. Start Flagr with npm run dev to see it.'
+                      : 'Reading the experiments from Flagsmith\u2026'}
                   </div>
-                </>
-              ) : (
-                <div className="px-4 py-12 text-sm text-ink-2">
-                  {unreachable
-                    ? 'This panel shows the checkout experiment as it runs. Start Flagr with npm run dev to see it.'
-                    : 'Reading the experiment from Flagsmith\u2026'}
-                </div>
-              )}
+                )}
+              </div>
             </div>
+          </div>
+
+          {/* Status board */}
+          <dl className="mt-10 grid grid-cols-2 border border-rule bg-surface/70 backdrop-blur-sm sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              { k: 'Exposures sent', v: live ? live.totals.exposures.toLocaleString() : '\u2014', u: 'this round' },
+              { k: 'Events sent', v: live ? live.totals.tracked_events.toLocaleString() : '\u2014', u: 'through the SDK' },
+              { k: 'In Flagsmith', v: fs?.warehouse?.total_events_received?.toLocaleString() ?? '\u2014', u: 'events in the warehouse' },
+              { k: 'Model decisions', v: live?.agents ? String(live.agents.recent.length) : '\u2014', u: live?.agents?.model ?? 'no model configured' },
+              { k: 'Awaiting a human', v: live ? String(live.change_requests.filter((c) => c.status === 'PENDING_HUMAN_APPROVAL').length) : '\u2014', u: 'drafted rollouts' },
+              { k: 'Sentinel', v: fs ? (fs.sentinel_armed ? 'Armed' : 'Disarmed') : '\u2014', u: 'flagr_sentinel_armed' },
+            ].map((cell) => (
+              <div key={cell.k} className="border-b border-r border-rule px-4 py-4 lg:border-b-0 lg:last:border-r-0">
+                <dt className="label whitespace-nowrap">{cell.k}</dt>
+                <dd className="num mt-2 text-2xl leading-none text-ink">{cell.v}</dd>
+                <dd className="mt-1.5 truncate font-mono text-2xs text-ink-3">{cell.u}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* The latest thing a model decided, in its own words */}
+          <div className="border-x border-b border-rule bg-surface/70 px-4 py-3.5 backdrop-blur-sm">
+            {lastVerdict ? (
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                <span className="label !text-ink">Latest decision</span>
+                <span className="font-mono text-xs">@flagr-{lastVerdict.role}</span>
+                <Tag tone={VERDICT_TONE[lastVerdict.decision ?? ''] ?? 'off'}>{lastVerdict.decision ?? 'no answer'}</Tag>
+                <span className="min-w-0 flex-1 basis-80 text-ink-2">
+                  &ldquo;{lastVerdict.rationale || lastVerdict.error}&rdquo;
+                </span>
+                <span className="font-mono text-2xs text-ink-3">
+                  {lastVerdict.model}, {(lastVerdict.latency_ms / 1000).toFixed(1)} s, {clock(lastVerdict.decided_at)}
+                </span>
+              </p>
+            ) : (
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-2">
+                <span className="label !text-ink">Latest decision</span>
+                {live?.agents?.mode === 'model'
+                  ? `No model decision yet this session. Send visitors in the console and ${live.agents.model} will weigh the evidence here.`
+                  : 'The agents act on fixed rules until a model is configured.'}
+              </p>
+            )}
           </div>
         </div>
       </section>
