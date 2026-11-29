@@ -256,7 +256,16 @@ case "$cmd" in
     printf 'split over %s identities: %s\n' "$n" "$split"
     case "$split" in
       *' '*) ;;
-      *) printf 'only one arm is served. Right after start or ship the SDK API can lag (on Flagsmith Cloud the Edge API updates asynchronously): run this again in a minute.\n' ;;
+      *)
+        # One arm is right when nothing is running on the flag (before a start, after a stop or ship).
+        running=$(flagsmith api "$api/experiments/?page_size=100" \
+          --jq "[.results[] | select(.feature.name == \"$flag\" and .status == \"running\")] | length" 2>/dev/null) || running=0
+        if [ "$running" -gt 0 ] 2>/dev/null; then
+          printf 'only one arm is served although an experiment is running. The SDK API can lag after a start (on Flagsmith Cloud the Edge API updates asynchronously): run this again in a minute.\n'
+        else
+          printf 'one arm, as expected: no experiment is running on this flag.\n'
+        fi
+        ;;
     esac
     ;;
 
@@ -329,6 +338,8 @@ case "$cmd" in
     # Ending an experiment does not recompute its results; one last refresh makes them final.
     if flagsmith api "$api/experiments/$1/results/refresh/" -X POST >/dev/null 2>&1; then
       printf 'final results requested: fsx.sh results %s\n' "$1"
+    else
+      printf 'final results not requested yet (Flagsmith allows one refresh per five minutes). Later: fsx.sh results %s --refresh\n' "$1"
     fi
     ;;
 
@@ -380,7 +391,12 @@ case "$cmd" in
       flagsmith api "$api/experiments/$id/complete/" --input - \
         --jq "\"experiment \(.id) \(.status): $variant is served to 100% on \(.feature.name). Flagsmith win ${verdict#OK }%. Approved by $(jstr "$who").\"" ||
       die "could not complete experiment $id"
-    flagsmith api "$api/experiments/$id/results/refresh/" -X POST >/dev/null 2>&1 || true
+    # Ending an experiment does not recompute its results; one last refresh makes them final.
+    if flagsmith api "$api/experiments/$id/results/refresh/" -X POST >/dev/null 2>&1; then
+      printf 'final results requested: fsx.sh results %s\n' "$id"
+    else
+      printf 'final results not requested yet (Flagsmith allows one refresh per five minutes). Later: fsx.sh results %s --refresh\n' "$id"
+    fi
     ;;
 
   help | -h | --help)

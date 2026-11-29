@@ -56,6 +56,15 @@ What to take from seven runs, and what not to:
   was correct behaviour on a real gap. `fsx.sh` now makes the check itself (see `references/api.md`),
   so the skill no longer waits on a value Flagsmith never fills in.
 
+## Re-run after the helper changed (2026-11-29)
+
+The whole workflow was run again from a fresh public clone against the same local instance, on a
+scratch flag that was deleted afterwards, with the repository owner's approval recorded for `start`
+and `ship`. Setup, both refusals without an approver, the split check (12/7/11 over 30
+identities), results with the helper's own sample-ratio check (`sample_ratio=ok (chi2 2.6)`), a
+rollout refused on the evidence (50.4% for the weaker variant) and the rollout of the winner at
+99% all behaved as documented.
+
 ## Transcript
 
 Each command is followed by its output, exit code and output size. This was recorded before three
