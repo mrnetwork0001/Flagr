@@ -52,7 +52,7 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
   // Models, through 0G Compute. The agents reason with OG_COMPUTE_MODEL; the concierge answers
   // buyers with a faster one. Without a key both are absent and Flagr says so.
   const agentModel = OgComputeClient.fromEnv();
-  const conciergeModel = OgComputeClient.fromEnv(process.env, process.env.OG_CONCIERGE_MODEL || 'claude-haiku-5.5');
+  const conciergeModel = OgComputeClient.fromEnv(process.env, process.env.OG_CONCIERGE_MODEL || 'gemini-3.1-flash-lite');
   const advisor = agentModel ? new AgentAdvisor(agentModel) : null;
   const governance = new ChangeRequestGovernanceGate(gateway, bayesian, operatorToken, advisor);
   const cliRunner = new FlagsmithCLIRunner();

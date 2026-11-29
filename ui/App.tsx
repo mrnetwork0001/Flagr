@@ -555,8 +555,8 @@ export const App: React.FC<AppProps> = ({ initialTab = 'WAR_ROOM', onHome }) => 
             <Button
               variant="ghost"
               disabled={busy !== null || !snapshot.concierge?.available}
-              onClick={() => injectRegression(4500)}
-              title="Turns flagr_concierge_fault on with a 4.5 second delay and sends 60 visitors to the AI concierge (about a minute). The arm slows without breaking, so the sentinel's model decides."
+              onClick={() => injectRegression(7500)}
+              title="Turns flagr_concierge_fault on with a 7.5 second delay and sends 60 visitors to the AI concierge (about a minute). The arm slows without breaking, so the sentinel's model decides."
             >
               {busy === 'slow' ? 'Fault flag on, calling the model…' : 'Slow one arm'}
             </Button>
