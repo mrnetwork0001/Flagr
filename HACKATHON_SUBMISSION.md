@@ -79,7 +79,7 @@ Flagr: an agent can stop your experiment, only a human can ship it
 
 **GitHub repository:** https://github.com/mrnetwork0001/Flagr (must be public before you submit)
 
-**Live demo or deployment:** leave blank. Flagr runs against a local self-hosted Flagsmith.
+**Live demo or deployment:** https://flagr.mrnetwork.tech (public and read-mostly: traffic, faults, new rounds and approvals need the operator token).
 
 **What did you build, and what problem does it solve?**
 

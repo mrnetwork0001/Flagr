@@ -57,6 +57,15 @@ about assignment or results is computed locally in place of Flagsmith.
 | Self-hosted, open source | The whole thing runs against open-source Flagsmith in Docker with Experimentation enabled. | [docker-compose.flagsmith.yml](docker-compose.flagsmith.yml) |
 | Agent Skill | A skill that takes a coding agent through a whole experiment with the CLI. | [skills/flagsmith-experiment-ops](skills/flagsmith-experiment-ops/SKILL.md) |
 
+## Try it live
+
+**https://flagr.mrnetwork.tech** runs the whole stack on a server: self-hosted open-source
+Flagsmith 2.295.2 with Experimentation, the Flagr app, and models on 0G Compute. Anyone can browse the
+console, the two reads and the decision log, use the storefront and ask the concierge
+(rate-limited, since each question is a paid model call). Sending traffic, injecting a fault,
+starting a new round and approving a rollout need the operator token. The deployment files are in
+[deploy/](deploy/).
+
 ## Run it
 
 You need Node.js 20 or later, Docker (about 4 GB for Docker, ports 8000 and 8001 free) and the
