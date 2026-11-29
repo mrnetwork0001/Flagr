@@ -353,6 +353,8 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
         await gateway.flushEvents();
         const provisioned = await provisionCatalog({ forceNew: true });
         await gateway.refreshRuntime();
+        // Do not hand the button back until Flagsmith's SDK API serves the new experiments.
+        const stillStale = await gateway.waitUntilExperimentsAreServed();
         governance.reset();
         gateway.recordAudit({
           actor: 'flagr-operator',
@@ -364,7 +366,7 @@ export async function createFlagrServer(opts: { operatorToken?: string } = {}) {
             .join(', ')}.`,
         });
         broadcastSnapshot('STATE_RESET');
-        sendJson(res, 200, { status: 'new_round_started', provisioned, state: buildSnapshot() });
+        sendJson(res, 200, { status: 'new_round_started', provisioned, not_yet_served: stillStale, state: buildSnapshot() });
         return;
       }
 

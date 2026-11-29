@@ -553,6 +553,32 @@ export class FlagsmithGateway implements ExperimentBackend {
     return out;
   }
 
+  /**
+   * After experiments are started or replaced, the SDK API keeps answering from the previous
+   * environment document for a few seconds (longer on Flagsmith Cloud's Edge API). Visitors
+   * evaluated in that window are not in the new experiment, so their exposures would be missing.
+   * This waits until a throwaway, transient evaluation reports each running experiment's id.
+   * Returns the features that were still stale when it gave up.
+   */
+  public async waitUntilExperimentsAreServed(timeoutMs = 30_000): Promise<string[]> {
+    const deadline = Date.now() + timeoutMs;
+    let stale: string[] = [];
+    for (let attempt = 0; ; attempt++) {
+      stale = [];
+      for (const [featureName, runtime] of this.runtime) {
+        if (runtime.flagsmithStatus !== 'running' || runtime.flagsmithExperimentId === null) continue;
+        try {
+          const probe = await this.evaluateFlag(featureName, `flagr_probe_${Date.now()}_${attempt}`, {}, { recordExposure: false });
+          if (probe.flagsmith_experiment_id !== runtime.flagsmithExperimentId) stale.push(featureName);
+        } catch {
+          stale.push(featureName);
+        }
+      }
+      if (stale.length === 0 || Date.now() > deadline) return stale;
+      await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+  }
+
   private toEvaluatedFlag(featureName: string, flag: unknown): FlagsmithEvaluatedFlag {
     const feature = getCatalogFeature(featureName)!;
     const arms = getCatalogArms(featureName);
