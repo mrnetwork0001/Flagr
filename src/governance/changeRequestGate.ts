@@ -243,7 +243,7 @@ export class ChangeRequestGovernanceGate {
   }
 
   /**
-   * A guardrail that has not crossed its limit but is within 20% of it on a challenger arm with
+   * A guardrail that has not crossed its limit but has used two thirds of it on a challenger arm with
    * enough traffic to mean something. This is the band in which the sentinel's model decides.
    */
   private findGuardrailAtRisk(
@@ -258,7 +258,7 @@ export class ChangeRequestGovernanceGate {
           stat.allocated_weight_pct > 0 &&
           stat.variant_key !== exp.control_variant_key &&
           stat.exposures >= 20 &&
-          stat.observed_rate_or_mean >= threshold * 0.8
+          stat.observed_rate_or_mean >= threshold * 0.65
         ) {
           return {
             variantKey: stat.variant_key,
